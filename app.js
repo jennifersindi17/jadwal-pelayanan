@@ -38,6 +38,7 @@ const P = {
   grafik:'<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8.500 15v-3M12 15V9M15.500 15v-4.500"/>',
   segar:'<path d="M19 12a7 7 0 1 1-2.200-5.100L19 9M19 4.500V9h-4.500"/>',
   keluar:'<path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H9"/>',
+  kunci:'<path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.500 7 9 4.100-1.500 7-4.700 7-9V6z"/><circle cx="12" cy="10.500" r="2"/><path d="M8.800 16c.500-1.700 1.700-2.500 3.200-2.500s2.700.800 3.200 2.500"/>',
   matahari:'<circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M18.400 5.600l-1.100 1.100M6.700 17.300l-1.100 1.100"/>',
   bulan:'<path d="M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700z"/>',
   awas:'<path d="M12 4 3.500 19h17z"/><path d="M12 10v4M12 16.500v.100"/>'
@@ -70,7 +71,7 @@ let R = [];         // jadwal dengan tanggal valid, terurut
 let rusak = [];     // jadwal tanpa tanggal valid
 let users = null;
 let dimuat = 0;
-const S0 = () => ({ hal: 'rumah', lihat: 'daftar', waktu: 'depan', gl: '', tim: '', st: '', batas: 30, bulan: '', hari: '' });
+const S0 = () => ({ hal: 'rumah', lihat: 'daftar', waktu: 'depan', gl: '', tim: '', st: '', batas: 30, bulan: '', hari: '', akun: 'ada', peran: '' });
 let S = S0();
 const hariIni = () => iso(new Date());
 const kol = n => D.kolom.indexOf(n) - 1;   // indeks ke dalam j.v
@@ -201,10 +202,12 @@ function layarMasuk(pesan) {
 
 function gambar() {
   if (!D) return;
+  if (S.hal === 'akses' && !admin()) S.hal = 'rumah';
   const h = { rumah: hRumah, jadwal: hJadwal, saya: hSaya, tim: hTim, orang: hOrang, akses: hAkses }[S.hal]();
   const nav = [['rumah', 'rumah', 'Beranda'], ['jadwal', 'kal', 'Jadwal'], ['saya', 'saya', 'Saya'], ['tim', 'tim', 'Tim'], ['orang', 'orang', 'Profil']];
+  if (admin()) nav.splice(4, 0, ['akses', 'kunci', '<span class="pdk">Akses</span><span class="pjg">User Access</span>']);
   $('#akar').innerHTML = '<main class="app">' + h + '</main><nav class="nav" aria-label="Menu utama">' +
-    nav.map(n => '<button data-a="hal" data-x="' + n[0] + '"' + ((S.hal === 'akses' ? 'orang' : S.hal) === n[0] ? ' aria-current="page"' : '') + '>' + ik(n[1]) + n[2] + '</button>').join('') + '</nav>';
+    nav.map(n => '<button data-a="hal" data-x="' + n[0] + '"' + (S.hal === n[0] ? ' aria-current="page"' : '') + '>' + ik(n[1]) + n[2] + '</button>').join('') + '</nav>';
 }
 
 /** Gereja lokal pengguna: dari server (Member) atau dari Database Member. */
@@ -299,7 +302,7 @@ function hSaya() {
   const t = hariIni(), semua = R.filter(j => j.saya.length), depan = semua.filter(j => j.d >= t), lalu = semua.filter(j => j.d < t).reverse();
   const kepala = '<header class="top"><h1>Jadwal saya</h1><span class="alat">' + tbCari + '</span></header>';
   if (!semua.length) return kepala + '<div class="hampa">Belum ada jadwal atas nama <b>' + esc(D.user.nama || D.user.email) + '</b>.<br>' +
-    (admin() ? 'Pastikan nama di Profil › Kelola akses sama dengan yang tertulis di jadwal.' : 'Jika nama ini berbeda dengan yang tertulis di jadwal, minta Admin memperbaikinya.') + '</div>';
+    (admin() ? 'Pastikan nama di menu User Access sama dengan yang tertulis di jadwal.' : 'Jika nama ini berbeda dengan yang tertulis di jadwal, minta Admin memperbaikinya.') + '</div>';
   const n = depan[0], a = S.waktu === 'lalu' ? lalu : depan;
   return kepala + '<div class="belah"><div>' + (n ? kTugas(n) + '<div class="cepat">' + tombolIngatkan(n) + tombolTukar(n) + tombolKal(n) + '</div>'
       : '<div class="hampa" style="margin-bottom:8px">Belum ada tugas mendatang untuk Anda.</div>') +
@@ -322,21 +325,54 @@ function hTim() {
       '<button class="mini' + (timSaya(n) ? ' milik' : '') + '" data-a="timDetail" data-x="' + esc(n) + '"><h3>' + esc(pendekTim(n)) + '</h3><small>' + (timSaya(n) ? 'Tim saya · ' : '') + x.length + ' jadwal<span class="st s-' + stKelompok(x) + '">' + hitung(x).lengkap + '/' + x.length + '</span></small></button>').join('') + '</div>' : '') + '</section></div>';
 }
 
-const tanpaAkun = () => { const ada = new Set(users.map(u => kecil(u.nama))); return new Set(D.member.map(m => kecil(m.n)).filter(n => !ada.has(n))).size; };
+/** Anggota di database yang belum punya akun, satu baris per nama. */
+const tanpaAkun = () => { const ada = new Set(users.map(u => kecil(u.nama))), m = new Map();
+  D.member.forEach(x => { const k = kecil(x.n); if (!ada.has(k) && !m.has(k)) m.set(k, x); }); return [...m.values()].sort((a, b) => a.n.localeCompare(b.n)); };
 
 function hOrang() {
   const u = D.user;
   return '<header class="top"><h1>Profil</h1></header><div class="belah"><div>' +
     '<section class="panel profil"><span class="ava aktif">' + esc(inisial(u.nama || u.email)) + '</span><div><h2>' + esc(u.nama || u.email) + '</h2><small>' + esc(u.email) + '</small><small>' + esc(u.peran) + (u.tim.length ? ' · ' + esc(u.tim.join(', ')) : '') + '</small>' + (member() ? '<small>' + (u.gereja && u.gereja.length ? esc(u.gereja.join(', ')) : 'Gereja lokal belum diisi, hubungi Admin') + '</small>' : '') + '</div></section>' +
-    (admin() ? '<h2 class="sub">Admin</h2><div class="daftar" style="margin-bottom:8px">' + tindakan('hal', 'akses', users ? users.length : '…', 'Kelola akses', 'Tambah user, atur peran dan tim') +
-      (rusak.length ? tindakan('rusak', '', rusak.length, 'Tanggal perlu diperbaiki', 'Jadwal ini tidak muncul di kalender', true) : '') + '</div>' : '') + '</div><div>' +
+    (admin() && rusak.length ? '<h2 class="sub">Admin</h2><div class="daftar" style="margin-bottom:8px">' + tindakan('rusak', '', rusak.length, 'Tanggal perlu diperbaiki', 'Jadwal ini tidak muncul di kalender', true) + '</div>' : '') + '</div><div>' +
     '<h2 class="sub">Pengaturan</h2><section class="panel temaP"><b style="font-weight:600">Tampilan</b><div class="ruas">' + [['otomatis', 'Ikuti HP'], ['terang', 'Terang'], ['gelap', 'Gelap']].map(t => '<button data-a="tema" data-x="' + t[0] + '" aria-pressed="' + (TEMA.baca() === t[0]) + '">' + t[1] + '</button>').join('') + '</div></section>' +
     '<button class="tbl" data-a="segar" style="margin-bottom:8px">' + ik('segar') + 'Muat ulang data</button><button class="tbl" data-a="keluar">' + ik('keluar') + 'Keluar</button></div></div>';
 }
 
+/* ---------- User Access (khusus Admin) ---------- */
+const DAFTAR_PERAN = [['Admin', 'Admin', 'Akses penuh'], ['Service Director', 'Director', 'Lihat semua, ubah timnya'], ['Service Coordinator', 'Coordinator', 'Isi pelayan di timnya'], ['Member', 'Member', 'Hanya melihat']];
+const akunSendiri = u => kecil(u.email) === kecil(D.user.email);
+function barisUser(u) {
+  const login = u.asal !== 'app' ? '' : u.login ? 'Login terakhir ' + fTgl(u.login.slice(0, 10)).split(', ')[1] : 'Belum pernah login';
+  return '<div class="item barisU' + (u.aktif ? '' : ' padam') + '" data-t="' + esc(kecil(u.nama + ' ' + u.email + ' ' + u.peran + ' ' + u.tim.join(' '))) + '"><button class="bukaR" data-a="user" data-x="' + esc(u.email) + '" aria-label="Ubah akses ' + esc(u.nama || u.email) + '"><span class="ava' + (u.peran === 'Admin' ? ' aktif' : '') + '">' + esc(inisial(u.nama || u.email)) + '</span><span class="isi"><h3>' + esc(u.nama || u.email) + (akunSendiri(u) ? ' (Anda)' : '') + '</h3><small>' + esc(u.email) + '</small><small>' +
+    (u.tim.length ? esc(u.tim.map(pendekTim).join(', ')) : 'Belum ada tim') + (u.ganda || !u.aktif || !login ? '' : '</small><small>' + login) + '</small>' + (u.ganda ? '<small class="bentrok">Email dipakai beberapa nama, belum bisa login</small>' : u.aktif ? '' : '<small class="bentrok">Nonaktif, tidak bisa login</small>') + '</span></button>' +
+    (akunSendiri(u) || u.ganda ? '<span class="tag">' + esc((DAFTAR_PERAN.find(p => p[0] === u.peran) || ['', u.peran || 'Belum diatur'])[1]) + '</span>'
+      : '<select class="peranU" data-e="' + esc(u.email) + '" aria-label="Peran ' + esc(u.nama || u.email) + '">' + (u.peran ? '' : '<option value="">Pilih peran</option>') + DAFTAR_PERAN.map(p => '<option value="' + p[0] + '"' + (p[0] === u.peran ? ' selected' : '') + '>' + p[1] + '</option>').join('') + '</select>') + '</div>';
+}
 function hAkses() {
-  return '<header class="top"><button class="bulat" data-a="hal" data-x="orang" aria-label="Kembali ke Profil">' + ik('kiriK') + '</button><h1>Kelola akses</h1><span class="alat"><button class="bulat aksen" data-a="userBaru" aria-label="Tambah user" title="Tambah user">' + ik('tambah') + '</button></span></header>' +
-    (users ? '<p class="mute ketT">' + users.length + ' akun. Anggota yang emailnya diisi di Database Member otomatis punya akun; ' + tanpaAkun() + ' orang belum.</p>' + (users.length > 8 ? '<input id="saringUser" type="search" placeholder="Cari nama, email, atau peran" aria-label="Cari user" style="margin-bottom:8px">' : '') + '<div class="daftar">' + users.map(x => '<button class="item" data-t="' + esc(kecil(x.nama + ' ' + x.email + ' ' + x.peran + ' ' + x.tim.join(' '))) + '" data-a="user" data-x="' + esc(x.email) + '"' + (x.aktif ? '' : ' style="opacity:.6"') + '><span class="ava' + (x.peran === 'Admin' ? ' aktif' : '') + '">' + esc(inisial(x.nama || x.email)) + '</span><span class="isi"><h3>' + esc(x.nama || x.email) + '</h3><small>' + esc(x.email) + '</small><small>' + (x.peran || 'Peran belum diatur') + (x.ganda ? '</small><small class="bentrok">Email dipakai beberapa nama, belum bisa login' : x.aktif ? '' : ' · Nonaktif') + (x.tim.length ? ' · ' + esc(x.tim.join(', ')) : '') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<p class="mute">Memuat daftar user…</p>');
+  const kepala = '<header class="top"><h1>User Access</h1><span class="alat"><button class="pilih utamaP" data-a="userBaru">' + ik('tambah') + 'Tambah user</button></span></header>';
+  if (!users) return kepala + '<div class="hampa">Memuat daftar user…</div>';
+  const belum = tanpaAkun(), cocok = x => !S.peran || x === S.peran;
+  const a = users.filter(u => cocok(u.peran)), b = belum.filter(m => cocok(m.p));
+  const ada = S.akun === 'ada', n = ada ? a.length : b.length;
+  return kepala + '<div class="belah"><section><h2 class="sub">Peran' + (S.peran ? ' <button class="tautan" data-a="peranF" data-x="">Tampilkan semua</button>' : '') + '</h2><div class="kisiP">' + DAFTAR_PERAN.map(p =>
+      '<button class="mini" data-a="peranF" data-x="' + p[0] + '" aria-pressed="' + (S.peran === p[0]) + '"><h3>' + p[0] + '<b class="num">' + (ada ? users.map(u => u.peran) : belum.map(m => m.p)).filter(x => x === p[0]).length + '</b></h3><small>' + p[2] + '</small></button>').join('') + '</div></section><section>' +
+    '<div class="ruas"><button data-a="akunF" data-x="ada" aria-pressed="' + ada + '">Punya akun (' + users.length + ')</button><button data-a="akunF" data-x="belum" aria-pressed="' + !ada + '">Belum punya (' + belum.length + ')</button></div>' +
+    (n > 6 ? '<input id="saringUser" type="search" placeholder="Cari nama, email, atau tim" aria-label="Cari user" autocomplete="off" style="margin-bottom:8px">' : '') +
+    '<p class="mute ketT">' + (ada ? 'Ganti peran langsung dari daftar. Ketuk nama untuk mengubah tim, nama, atau menonaktifkan.' : 'Ketuk nama, lalu isi email Google-nya untuk membuat akun.') + '</p>' +
+    (n ? '<div class="daftar">' + (ada ? a.map(barisUser) : b.map(m => '<button class="item barisU" data-a="userDari" data-n="' + esc(kecil(m.n)) + '" data-t="' + esc(kecil(m.n + ' ' + m.p + ' ' + m.t)) + '"><span class="ava">' + esc(inisial(m.n)) + '</span><span class="isi"><h3>' + esc(m.n) + '</h3><small>' + esc([m.p, m.t && pendekTim(m.t), !m.t && m.g && pendekGL(m.g)].filter(Boolean).join(' · ')) + '</small></span>' + ik('tambah') + '</button>')).join('') + '</div>'
+      : '<div class="hampa">Tidak ada ' + (S.peran ? S.peran : 'user') + ' di daftar ini.</div>') + '</section></div>';
+}
+/** Ganti peran dari daftar; data lain tetap. */
+async function ubahPeran(email, peran) {
+  const u = users.find(x => x.email === email), lama = u.peran;
+  if (peran === 'Service Coordinator' && !u.tim.some(t => kecil(t) !== kecil(SEMUA))) { // SC wajib punya tim
+    gambar(); lUser(email, { p: peran }); return galatForm('Pilih tim untuk Service Coordinator, lalu simpan.');
+  }
+  const kirimP = (p, tim) => panggil('simpanUser', { email: u.email, nama: u.nama, peran: p, aktif: u.aktif, tim: tim });
+  try {
+    users = await kirimP(peran, peran === 'Service Coordinator' ? u.tim.filter(t => kecil(t) !== kecil(SEMUA)) : u.tim);
+    gambar(); kabar(u.nama + ' sekarang ' + peran + '.', lama ? async () => { try { users = await kirimP(lama, u.tim); gambar(); kabar('Dikembalikan.'); } catch (e) { if (e.kode !== 'LOGIN') kabar(e.message); } } : null);
+  } catch (e) { if (e.kode !== 'LOGIN') { gambar(); kabar(e.message); } }
 }
 function lRusak() {
   lembar(judulL('Tanggal perlu diperbaiki', 'Buka jadwalnya, pilih tanggal yang benar, lalu simpan.') + '<div class="daftar">' + rusak.map(j =>
@@ -789,12 +825,12 @@ const KET_PERAN = {
   'Service Coordinator': 'Mengisi nama pelayan di timnya. Wajib pilih tim.',
   'Member': 'Hanya melihat jadwal gereja lokalnya dan jadwalnya sendiri.'
 };
-function lUser(email) {
-  const u = email ? users.find(x => x.email === email) : null;
-  const punya = u ? u.tim : [], peran = u ? u.peran : 'Service Director';
+function lUser(email, isi) { // isi: { n, p, t } sebagai nilai awal
+  const u = email ? users.find(x => x.email === email) : null; isi = isi || {};
+  const punya = u ? u.tim : isi.t || [], peran = isi.p || (u ? u.peran : 'Member');
   lembar(judulL(u ? 'Ubah akses' : 'Tambah user', u ? '' : 'User langsung bisa masuk dengan Gmail ini.') + '<form id="fUser" data-baru="' + (u ? '' : 1) + '"><div id="galat"></div>' +
     '<label><span>Email Google</span><input name="email" type="email" required value="' + esc(u ? u.email : '') + '"' + (u ? ' readonly' : '') + ' placeholder="nama@gmail.com"></label>' +
-    '<label><span>Nama</span><input name="nama" list="dlAnggota" autocomplete="off" required maxlength="100" value="' + esc(u ? u.nama : '') + '"></label>' +
+    '<label><span>Nama</span><input name="nama" list="dlAnggota" autocomplete="off" required maxlength="100" value="' + esc(u ? u.nama : isi.n || '') + '"></label>' +
     '<div class="dua"><label><span>Peran</span><select name="peran">' + opsi(D.peran || ['Service Director', 'Admin'], peran) + '</select></label>' +
     '<label><span>Status</span><select name="aktif">' + opsi(['Aktif', 'Nonaktif'], !u || u.aktif ? 'Aktif' : 'Nonaktif') + '</select></label></div>' +
     '<p class="mute ketT" id="ketPeran">' + (KET_PERAN[peran] || '') + '</p><label style="margin-bottom:6px"><span>Tim</span><input type="search" id="saringTim" placeholder="Saring tim"></label><div class="centang">' +
@@ -881,6 +917,9 @@ const AKSI = {
     (anggota(x).length ? '<h2 class="sub">Anggota tim <span>' + anggota(x).length + ' orang</span></h2><div class="posisi">' + anggota(x).map(m => '<div><small>' + esc(m.p.replace('Service Coordinator', 'SC')) + '</small><b>' + esc(m.n) + '</b></div>').join('') + '</div>' : '')); },
   user: x => lUser(x),
   userBaru: () => lUser(),
+  userDari: (x, el) => { const m = D.member.filter(q => kecil(q.n) === el.dataset.n); lUser('', { n: m[0].n, p: m[0].p in KET_PERAN ? m[0].p : 'Member', t: unik(m.map(q => q.t)) }); },
+  peranF: x => { S.peran = S.peran === x ? '' : x; gambar(); },
+  akunF: x => { S.akun = x; gambar(); },
   tutup: () => tutupLembar(),
   segar: () => { kabar('Memuat ulang…'); muat(true).then(() => D && kabar('Data sudah terbaru.')); },
   muatUlang: () => muat(),
@@ -906,6 +945,7 @@ document.addEventListener('keydown', e => {
   else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
 });
 document.addEventListener('change', e => {
+  if (e.target.matches('.peranU')) { e.target.disabled = true; return ubahPeran(e.target.dataset.e, e.target.value); }
   const n = e.target.dataset.s; if (!n) return;
   S[n] = e.target.value; S.batas = 30; ingatSaring();
   if (S.hal === 'jadwal') { // kalender ikut pindah ke jadwal terdekat yang cocok
@@ -921,7 +961,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'timR') lReminder(e.target.value);
   if (e.target.id === 'qW') { W.q = e.target.value; isiWa(); }
   if (e.target.id === 'qT') { T.q = e.target.value; isiTukar(); }
-  if (e.target.id === 'saringUser') { const q = kecil(e.target.value); document.querySelectorAll('[data-a=user]').forEach(l => l.hidden = !l.dataset.t.includes(q)); }
+  if (e.target.id === 'saringUser') { const q = kecil(e.target.value); document.querySelectorAll('.barisU').forEach(l => l.hidden = !l.dataset.t.includes(q)); }
   if (e.target.matches('#fUser[data-baru="1"] [name=nama]')) { // isi peran dan tim dari database
     const c = D.member.filter(m => kecil(m.n) === kecil(e.target.value)), f = e.target.form;
     if (c.length && [...f.peran.options].some(o => o.value === c[0].p)) {

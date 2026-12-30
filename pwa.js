@@ -150,17 +150,17 @@ addEventListener('appinstalled', () => { tawaranPasang = null; if (D) gambar(); 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 /* ---------- tombol kembali HP menutup lembar, bukan menutup aplikasi ---------- */
-let adaRiwayat = false, abaikan = false;
-const lembarAsli = lembar, tutupAsli = tutupLembar;
+/* Membuka lembar menambah satu langkah riwayat, dipakai ulang selama belum ditekan "kembali".
+   Menutup lembar lewat tombol tidak memanggil history.back(), supaya tidak pernah mundur terlalu jauh. */
+let adaRiwayat = false;
+const lembarAsli = lembar;
 lembar = function (h, f) { lembarAsli(h, f); if (!adaRiwayat) { adaRiwayat = true; history.pushState({ lembar: 1 }, ''); } };
-tutupLembar = function () {
-  tutupAsli();
-  setTimeout(() => { if (adaRiwayat && !$('.lembar')) { adaRiwayat = false; abaikan = true; history.back(); } });
-};
 addEventListener('popstate', () => {
-  if (abaikan) { abaikan = false; return; }
+  if (!adaRiwayat) return;
   adaRiwayat = false;
-  if ($('.lembar')) tutupAsli();
+  if ($('.lembar')) return tutupLembar();
+  if (D && S.hal !== 'rumah') return pindah('rumah');
+  history.back(); // sudah di Beranda: keluar seperti biasa
 });
 
 /* ---------- notifikasi ---------- */
