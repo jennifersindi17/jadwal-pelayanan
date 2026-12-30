@@ -1,6 +1,6 @@
 importScripts('config.js');
 // Naikkan angka versi setiap kali berkas aplikasi berubah.
-const VERSI = 'jadwal-v7';
+const VERSI = 'jadwal-v8';
 const BERKAS = ['./', 'style.css', 'pwa.css', 'app.js', 'pwa.js', 'config.js', 'manifest.webmanifest', 'fonts/urbanist.woff2', 'icons/icon-192.png', 'icons/badge-96.png'];
 
 self.addEventListener('install', e => {
