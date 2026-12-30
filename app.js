@@ -5,10 +5,13 @@ const BOOT = { token: '', pesan: '', authUrl: '', emailSesi: '' };
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kecil = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
-const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
-const HARIP = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+// Tanggal di layar memakai bahasa Inggris. Pesan WhatsApp memakai HARI_WA dan BULAN_WA.
+const HARI = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const HARIP = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const BLN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const BULAN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const HARI_WA = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const BULAN_WA = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const iso = d => d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
 const tgl = s => { const p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); };
 const geser = (s, n) => { const d = tgl(s); d.setDate(d.getDate() + n); return iso(d); };
@@ -794,7 +797,7 @@ function isiTukar() {
 const panggilan = n => { const x = nama(n).split(' ')[0]; return x[0].toUpperCase() + x.slice(1).toLowerCase(); };
 function lPilih(m, b) {
   const j = T.j, x = b ? cariBaris(b) : null, saya = T.n === kecil(D.user.nama), pos = posisiDi(j, T.n).join(', ');
-  const satu = (y, p) => fTgl(y.d, true) + ', ' + y.ibadah + ' (' + y.gl + ') sebagai ' + p;
+  const satu = (y, p) => fPanjang(y.d) + ', ' + y.ibadah + ' (' + y.gl + ') sebagai ' + p;
   const posX = x ? posisiDi(x, m).join(', ') : '';
   const cek = (x ? catatanCek(m, j.d, [j.b, x.b]).concat(catatanCek(T.n, x.d, [j.b, x.b]), cekSC(T.n, posisiDi(x, m))) : catatanCek(m, j.d, [j.b])).concat(cekSC(m, posisiDi(j, T.n)));
   T.pesan = saya
@@ -827,8 +830,9 @@ const lokal = {
 let tpl = lokal.baca('jp_tpl', TPL_BAWAAN);
 let dikirim = {}; try { dikirim = JSON.parse(lokal.baca('jp_kirim', '{}')); } catch (e) {}
 let M = null; // { bulan, tim, orang }
-const fPanjang = s => { const d = tgl(s); return HARIP[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
+const fPanjang = s => { const d = tgl(s); return HARI_WA[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN_WA[d.getMonth()] + ' ' + d.getFullYear(); };
 const namaBulan = b => BULAN[b.slice(5) - 1] + ' ' + b.slice(0, 4);
+const namaBulanWa = b => BULAN_WA[b.slice(5) - 1] + ' ' + b.slice(0, 4);
 const rapi = n => { const x = nama(n); return x === x.toUpperCase() || x === x.toLowerCase() ? x.toLowerCase().replace(/(^|[\s.])\p{L}/gu, c => c.toUpperCase()) : x; };
 const timReminder = () => admin() || sd() ? daftarTim() : sc() ? unik(timku()) : [];
 const waUrl = (t, n) => 'https://wa.me/' + (D.hp.get(n) || '') + '?text=' + encodeURIComponent(t);
@@ -838,10 +842,10 @@ function pesanOrang(o) {
   const banyak = o.j.length > 1;
   const jad = o.j.map((j, i) => (banyak ? (i + 1) + '. ' : '') + '*' + fPanjang(j.d) + '*\n' + j.ibadah + ' - ' + j.gl + '\n' + (j.tim ? j.tim + '\n' : '') + 'Posisi: ' + posisiDi(j, o.n).join(', ')).join('\n\n');
   // Fungsi pengganti dipakai agar tanda $ di isi tidak ditafsirkan.
-  return tpl.replace(/\{(nama|bulan|jadwal)\}/g, (x, k) => ({ nama: rapi(o.n), bulan: namaBulan(M.bulan), jadwal: jad })[k]);
+  return tpl.replace(/\{(nama|bulan|jadwal)\}/g, (x, k) => ({ nama: rapi(o.n), bulan: namaBulanWa(M.bulan), jadwal: jad })[k]);
 }
 function pesanGrup() {
-  return '*Jadwal ' + M.tim + ' - ' + namaBulan(M.bulan) + '*\n\n' + M.baris.map(j => '*' + fPanjang(j.d) + '*\n' + j.ibadah + ' - ' + j.gl + '\n' +
+  return '*Jadwal ' + M.tim + ' - ' + namaBulanWa(M.bulan) + '*\n\n' + M.baris.map(j => '*' + fPanjang(j.d) + '*\n' + j.ibadah + ' - ' + j.gl + '\n' +
     (D.kolom.slice(4).filter(k => j.v[kol(k)]).map(k => k + ': ' + j.v[kol(k)]).join('\n') || 'Pelayan belum diisi')).join('\n\n') + '\n\nMohon dicek jadwal masing-masing. Kalau ada yang berhalangan, kabari secepatnya ya. Terima kasih!';
 }
 const kunciKirim = n => M.bulan + '|' + n;
