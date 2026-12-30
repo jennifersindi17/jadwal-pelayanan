@@ -1,5 +1,5 @@
 // Naikkan angka versi setiap kali berkas aplikasi berubah.
-const VERSI = 'jadwal-v3';
+const VERSI = 'jadwal-v4';
 const BERKAS = ['./', 'style.css', 'pwa.css', 'app.js', 'pwa.js', 'config.js', 'manifest.webmanifest', 'fonts/urbanist.woff2', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -13,6 +13,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (u.pathname.endsWith('/privasi.html')) return; // halaman biasa, bukan bagian aplikasi
   const kunci = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith((async () => {
     const c = await caches.open(VERSI);

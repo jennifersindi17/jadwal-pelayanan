@@ -69,6 +69,9 @@ layarMasuk = function (pesan) {
   const a = $('.masuk a.tbl');
   const b = document.createElement('button');
   b.className = a.className; b.dataset.a = 'loginGoogle'; b.innerHTML = a.innerHTML; a.replaceWith(b);
+  const k = document.createElement('a');
+  k.href = 'privasi.html'; k.textContent = 'Kebijakan privasi'; k.className = 'mute'; k.style.cssText = 'text-align:center;padding:10px;font-size:14px';
+  $('.masuk').append(k);
 };
 AKSI.loginGoogle = (x, el) => mulaiLogin(el);
 AKSI.keluar = () => { bersih(); S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' }; layarMasuk(); };
