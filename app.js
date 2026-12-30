@@ -79,6 +79,8 @@ const admin = () => D.user.peran === 'Admin';
 const timSaya = t => D.user.tim.some(x => kecil(x) === kecil(t));
 const SEMUA = 'Semua tim';
 const sd = () => D.user.peran === 'Service Director';
+const member = () => D.user.peran === 'Member'; // hanya menerima jadwal gereja lokal dan jadwalnya sendiri
+const luar = d => (D.sibuk && D.sibuk[d]) || { n: [], t: [] }; // Member: rekan dan tim yang bertugas di gereja lain
 const semuaTim = () => admin() || (sd() && timSaya(SEMUA)); // boleh mengubah semua tim
 const timku = () => D.user.tim.filter(t => kecil(t) !== kecil(SEMUA));
 const bolehUbah = j => semuaTim() || ((sd() || sc()) && timSaya(j.tim)); // Member hanya melihat
@@ -87,6 +89,7 @@ const sc = () => D.user.peran === 'Service Coordinator'; // hanya mengubah nama 
 const bolehTambah = () => semuaTim() || (sd() && timku().length > 0);
 
 function olah() {
+  if (D.status && !(D.status instanceof Map)) D.status0 = D.status;
   const iw = D.wajib.map(kol), iKru = D.kolom.slice(6).map(kol);
   D.namaSD = [...new Set(D.member.filter(m => m.p === 'Service Director').map(m => kecil(m.n)))];
   D.jadwal.forEach(j => {
@@ -239,7 +242,7 @@ function kBesar(j) {
 }
 
 const saringGL = a => S.gl ? a.filter(j => j.gl === S.gl) : a;
-const pilGL = () => '<div class="pil"><button data-a="gl" data-x="" aria-pressed="' + !S.gl + '">Semua gereja</button>' +
+const pilGL = () => member() && daftarGL().length < 2 ? '' : '<div class="pil"><button data-a="gl" data-x="" aria-pressed="' + !S.gl + '">' + (member() ? 'Semua' : 'Semua gereja') + '</button>' +
   daftarGL().map(g => '<button data-a="gl" data-x="' + esc(g) + '" aria-pressed="' + (S.gl === g) + '">' + esc(pendekGL(g)) + '</button>').join('') + '</div>';
 const kepalaBulan = () => { const p = S.bulan.split('-');
   return '<div class="barisan"><h2>' + BULAN[p[1] - 1] + ' ' + p[0] + '</h2><button class="bulat kecil" data-a="bulan" data-x="-1" aria-label="Bulan sebelumnya">' + ik('kiriK') + '</button><button class="bulat kecil" data-a="bulan" data-x="1" aria-label="Bulan berikutnya">' + ik('kananK') + '</button></div>'; };
@@ -305,7 +308,7 @@ const tanpaAkun = () => { const ada = new Set(users.map(u => kecil(u.nama))); re
 function hOrang() {
   const u = D.user;
   return '<header class="top"><h1>Profil</h1><button class="bulat" data-a="segar" aria-label="Muat ulang data" title="Muat ulang data">' + ik('segar') + '</button></header><div class="belah"><div>' +
-    '<section class="kartu profil"><span class="ava aktif">' + esc(inisial(u.nama || u.email)) + '</span><div><h2>' + esc(u.nama || u.email) + '</h2><small>' + esc(u.email) + '</small><small>' + esc(u.peran) + (u.tim.length ? ' · ' + esc(u.tim.join(', ')) : '') + '</small></div></section>' +
+    '<section class="kartu profil"><span class="ava aktif">' + esc(inisial(u.nama || u.email)) + '</span><div><h2>' + esc(u.nama || u.email) + '</h2><small>' + esc(u.email) + '</small><small>' + esc(u.peran) + (u.tim.length ? ' · ' + esc(u.tim.join(', ')) : '') + '</small>' + (member() ? '<small>' + (u.gereja && u.gereja.length ? esc(u.gereja.join(', ')) : 'Gereja lokal belum diisi, hubungi Admin') + '</small>' : '') + '</div></section>' +
     '<button class="tbl" data-a="keluar">' + ik('keluar') + 'Keluar</button>' +
     (admin() && rusak.length ? '<h2 class="sub">Tanggal perlu diperbaiki <span>' + rusak.length + '</span></h2><div class="daftar">' + rusak.map(j =>
       '<button class="item gelap" data-a="detail" data-x="' + j.b + '">' + ik('awas') + '<span class="isi"><h3>' + esc(j.ibadah || 'Tanpa nama ibadah') + '</h3><small>Baris ' + j.b + ' · ' + esc(pendekGL(j.gl)) + ' · ' + (j.mentah ? 'tertulis “' + esc(j.mentah) + '”' : 'tanggal kosong') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '') + '</div>' +
@@ -380,6 +383,7 @@ function hitungStatus() {
     const c = h.get(n) || [0, 0]; c[p.includes('SC') ? 0 : 1]++; h.set(n, c);
   }));
   D.status = new Map([...h].map(([n, c]) => [n, c[0] >= c[1] ? 'Service Coordinator' : 'Member']));
+  Object.entries(D.status0 || {}).forEach(([n, s]) => D.status.set(n, s)); // Member: dihitung server dari semua jadwal
   D.member.forEach(m => { if (m.p === 'Service Coordinator' || m.p === 'Member') D.status.set(kecil(m.n), m.p); });
 }
 const dasar = k => k.split(' ')[0]; // Stage, Fieldman, Runner, ...
@@ -387,7 +391,7 @@ const rumpun = t => (/\b(umum|aog|kidz)\b/i.exec(t || '') || [''])[0].toLowerCas
 const pada = d => R.filter(j => j.d === d);
 
 /** Tugas lain orang ini di tanggal d (selain baris yang sedang ditukar). */
-const sibuk = (n, d, kecuali) => pada(d).some(j => !kecuali.includes(j.b) && j.org.some(o => o.n === n));
+const sibuk = (n, d, kecuali) => luar(d).n.includes(n) || pada(d).some(j => !kecuali.includes(j.b) && j.org.some(o => o.n === n));
 
 /** Hal yang tidak pasti bentrok tetapi perlu ditanyakan. */
 function catatanCek(n, d, kecuali) {
@@ -395,7 +399,8 @@ function catatanCek(n, d, kecuali) {
   const lain = pada(d).filter(j => !kecuali.includes(j.b));
   const t = D.timDB.get(n), tj = t && lain.find(j => kecil(j.tim) === kecil(t));
   if (tj) h.push(pendekTim(t) + ' juga bertugas ' + fTgl(d) + ' (' + tj.ibadah + ')');
-  const mirip = new Set(lain.flatMap(j => j.org.map(o => o.n)).filter(m => { const b = m.split(' '); return m !== n && (a.every(w => b.includes(w)) || b.every(w => a.includes(w))); }));
+  else if (t && luar(d).t.includes(kecil(t))) h.push(pendekTim(t) + ' juga bertugas ' + fTgl(d) + ' di gereja lain');
+  const mirip = new Set(lain.flatMap(j => j.org.map(o => o.n)).concat(luar(d).n).filter(m => { const b = m.split(' '); return m !== n && (a.every(w => b.includes(w)) || b.every(w => a.includes(w))); }));
   if (mirip.size) h.push('Nama mirip “' + [...mirip].map(nama).join('”, “') + '” bertugas ' + fTgl(d) + ', pastikan bukan orang yang sama');
   return h;
 }
@@ -440,12 +445,12 @@ function calonGanti(j, n) {
 
 function lTukar(b, n) {
   const j = cariBaris(b); if (!j) return;
-  if (!T || T.j.b !== j.b || T.n !== n) T = { j: j, n: n, tab: 'tukar', semua: false, q: '' };
+  if (!T || T.j.b !== j.b || T.n !== n) T = { j: j, n: n, tab: 'tukar', semua: member(), q: '' };
   T.j = j;
   T.tukar = calonTukar(j, n); T.ganti = calonGanti(j, n);
   lembar(judulL('Tukar jadwal', esc(nama(n)) + ' · ' + golongan(n, posisiDi(j, n))) +
     '<div class="kartu asalT"><b>' + fTgl(j.d, true) + '</b><small>' + esc(j.ibadah) + ' · ' + esc(j.gl) + '</small><small>' + esc(posisiDi(j, n).join(', ')) + '</small></div>' +
-    '<div class="pil pilT"><button data-a="tabT" data-x="tukar" aria-pressed="' + (T.tab === 'tukar') + '">Bisa tukar (' + T.tukar.length + ')</button><button data-a="tabT" data-x="ganti" aria-pressed="' + (T.tab === 'ganti') + '">Pengganti (' + T.ganti.length + ')</button><button data-a="semuaT" aria-pressed="' + T.semua + '">Semua gereja</button></div>' +
+    '<div class="pil pilT"><button data-a="tabT" data-x="tukar" aria-pressed="' + (T.tab === 'tukar') + '">Bisa tukar (' + T.tukar.length + ')</button><button data-a="tabT" data-x="ganti" aria-pressed="' + (T.tab === 'ganti') + '">Pengganti (' + T.ganti.length + ')</button>' + (member() ? '' : '<button data-a="semuaT" aria-pressed="' + T.semua + '">Semua gereja</button>') + '</div>' +
     '<p class="mute ketT">Sesama ' + golongan(n, posisiDi(j, n)) + '. ' + (T.tab === 'tukar' ? 'Kosong di tanggal ini, dan ' + (n === kecil(D.user.nama) ? 'Anda' : esc(nama(n))) + ' kosong di tanggal mereka. Pilih tanggal untuk menukar.' : 'Kosong di tanggal ini. Diurutkan dari tim yang sama, lalu yang jadwalnya paling sedikit.') + '</p>' +
     '<input id="qT" type="search" placeholder="Saring nama atau tim" aria-label="Saring nama atau tim" autocomplete="off" value="' + esc(T.q) + '"><div id="hT"></div>');
   isiTukar();
@@ -693,7 +698,7 @@ function lUser(email) {
     '<label><span>Status</span><select name="aktif">' + opsi(['Aktif', 'Nonaktif'], !u || u.aktif ? 'Aktif' : 'Nonaktif') + '</select></label></div>' +
     '<label style="margin-bottom:8px"><span>Tim yang jadwalnya boleh diubah</span><input type="search" id="saringTim" placeholder="Saring tim"></label><div class="centang">' +
     [SEMUA].concat(unik(daftarTim().concat(punya)).filter(t => kecil(t) !== kecil(SEMUA))).map(t => '<label data-t="' + esc(kecil(t)) + '"><input type="checkbox" name="tim" value="' + esc(t) + '"' + (punya.some(p => kecil(p) === kecil(t)) ? ' checked' : '') + '><b>' + esc(t) + '</b></label>').join('') +
-    '</div><p class="mute" style="margin:10px 6px 0"><b>Admin</b>: akses penuh, tim opsional. <b>Service Director</b>: melihat semua tim, mengubah jadwal tim yang dipilih; pilih “Semua tim” bila boleh mengubah semuanya. <b>Service Coordinator</b>: mengisi nama pelayan di timnya. <b>Member</b>: hanya melihat.</p>' + dl('dlAnggota', unik(D.member.map(m => m.n))) + '<div class="aksi"><button class="tbl utama" type="submit">Simpan</button></div></form>', u ? '[name=nama]' : '[name=email]');
+    '</div><p class="mute" style="margin:10px 6px 0"><b>Admin</b>: akses penuh, tim opsional. <b>Service Director</b>: melihat semua tim, mengubah jadwal tim yang dipilih; pilih “Semua tim” bila boleh mengubah semuanya. <b>Service Coordinator</b>: mengisi nama pelayan di timnya. <b>Member</b>: hanya melihat jadwal gereja lokalnya dan jadwalnya sendiri.</p>' + dl('dlAnggota', unik(D.member.map(m => m.n))) + '<div class="aksi"><button class="tbl utama" type="submit">Simpan</button></div></form>', u ? '[name=nama]' : '[name=email]');
 }
 
 /* ---------- interaksi ---------- */
