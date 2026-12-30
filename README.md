@@ -18,4 +18,4 @@ Tampilan aplikasi jadwal pelayanan. Data dan hak akses tetap diatur oleh Google 
 | `pwa.js`, `pwa.css` | Login Google, mode offline, pemasangan |
 | `sw.js` | Service worker. Naikkan `VERSI` di sini dan `?v=` di `index.html` setiap kali berkas berubah |
 
-Font Urbanist berlisensi SIL OFL (`fonts/OFL.txt`).
+Font Inter dan Instrument Serif berlisensi SIL OFL (lihat folder `fonts`).

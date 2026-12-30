@@ -224,7 +224,8 @@ function pasangLonceng() {
   b.className = 'bulat lonceng'; b.dataset.a = 'notif';
   b.setAttribute('aria-label', n ? n + ' notifikasi baru' : 'Notifikasi');
   b.innerHTML = ik('lonceng') + (n ? '<i>' + (n > 9 ? '9+' : n) + '</i>' : '');
-  const cari = $('.top button'); cari.before(b);
+  const ka = $('.top.beranda .ka');
+  if (ka) $('.top.beranda .ki').append(b); else $('.top button').before(b);
   if (S.hal === 'saya' && statusPush === 'mati' && D.push) $('.top').insertAdjacentHTML('afterend', '<button class="banner" data-a="pushNyala"><span class="ic">' + ik('lonceng') + '</span><b>Aktifkan notifikasi jadwal</b>' + ik('kanan') + '</button>');
   if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }

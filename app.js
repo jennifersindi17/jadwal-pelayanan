@@ -42,8 +42,8 @@ const P = {
 const ik = n => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
 const cincin = (pct, isi, warna, latar) => {
   const k = 2 * Math.PI * 44;
-  return '<span class="cincin"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="' + (latar || '#ffffff66') + '" stroke-width="7"/>' +
-    (pct ? '<circle cx="50" cy="50" r="44" fill="none" stroke="' + (warna || '#fff') + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + k * pct / 100 + ' ' + k + '"/>' : '') + '</svg>' + isi + '</span>';
+  return '<span class="cincin"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="' + (latar || '#ffffff1f') + '" stroke-width="7"/>' +
+    (pct ? '<circle cx="50" cy="50" r="44" fill="none" stroke="' + (warna || 'var(--k)') + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + k * pct / 100 + ' ' + k + '"/>' : '') + '</svg>' + isi + '</span>';
 };
 
 /* ---------- penyimpanan token & panggilan server ---------- */
@@ -183,12 +183,13 @@ function pilihHariAwal() {
 /* ---------- layar ---------- */
 function layarMasuk(pesan) {
   const g = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.500c0-1.600-.100-2.800-.400-4H24v7.500h12c-.200 2-1.500 5-4.500 7l6.900 5.300C42.500 36.600 45 31.200 45 24.500z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.400-5.300L31.500 35.300c-1.800 1.300-4.300 2.200-7.500 2.200-5.800 0-10.700-3.800-12.400-9.100l-7.100 5.500C8 41 15.400 46 24 46z"/><path fill="#FBBC05" d="M11.600 28.400a13.600 13.600 0 0 1 0-8.800l-7.100-5.500a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.500c4.100 0 6.900 1.800 8.500 3.300l6.200-6C34.900 4.200 29.900 2 24 2 15.400 2 8 7 4.500 14.100l7.100 5.500C13.300 14.300 18.200 10.500 24 10.500z"/></svg>';
-  $('#akar').innerHTML = '<main class="masuk"><span class="bulat aksen" style="width:52px;height:52px">' + ik('kal') + '</span><h1>Jadwal<br>Pelayanan</h1>' +
-    '<p>Masuk dengan akun Google yang sudah didaftarkan Admin.</p>' +
+  const f = [['saya', 'Jadwal saya', 'Lihat kapan dan di posisi apa Anda melayani.'], ['tukar', 'Tukar tanpa bentrok', 'Temukan rekan yang kosong di tanggal yang sama.'], ['lonceng', 'Pengingat', 'Kabar jadwal baru dan perubahan untuk Anda.']];
+  $('#akar').innerHTML = '<main class="masuk"><div class="hero" aria-hidden="true"></div><p class="eyebrow">SPRO JJB</p><h1>Jadwal<br>Pelayanan</h1>' +
+    '<ul class="fitur">' + f.map(x => '<li>' + ik(x[0]) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></li>').join('') + '</ul>' +
     (pesan ? '<div class="salah" role="alert">' + esc(pesan) + '</div>' : '') +
     (BOOT.authUrl ? '<a class="tbl putih" target="_top" href="' + esc(BOOT.authUrl) + '">' + g + 'Masuk dengan Google</a>' : '') +
     (BOOT.emailSesi ? '<button class="tbl" data-a="loginSesi">Lanjut sebagai ' + esc(BOOT.emailSesi) + '</button>' : '') +
-    (!BOOT.authUrl && !BOOT.emailSesi ? '<div class="salah">Login Google belum dikonfigurasi. Hubungi Admin.</div>' : '') + '</main>';
+    (!BOOT.authUrl && !BOOT.emailSesi ? '<div class="salah">Login Google belum dikonfigurasi. Hubungi Admin.</div>' : '') + '<p>Hanya untuk akun yang didaftarkan Admin.</p></main>';
 }
 
 function gambar() {
@@ -218,21 +219,23 @@ function hRumah() {
   if (timku().length) pil.splice(1, 0, ['tim', 'Tim saya']);
   const urus = a.filter(j => j.st !== 'lengkap' && bolehUbah(j));
   const depan = [...kelompok(R.filter(j => j.d > hariIni()), j => j.d)].slice(0, 8);
-  return '<header class="top"><h1>Jadwal Pelayanan</h1><button class="bulat" data-a="cari" aria-label="Cari nama atau ibadah">' + ik('cari') + '</button></header>' +
+  return '<header class="top beranda"><span class="ki"><button class="bulat" data-a="cari" aria-label="Cari nama atau ibadah">' + ik('cari') + '</button></span><span class="logo" aria-hidden="true">' + ik('kal') + '</span><span class="ka">' + (bolehTambah() ? '<button class="pilih" data-a="tambah">Tambah</button>' : '') + '</span></header>' +
+    '<h1 class="serif sambut">Shalom, ' + esc(rapi(kecil(D.user.nama || 'rekan')).split(' ')[0]) + '</h1><p>' + (a.length ? a.length + ' ibadah ' + ({ minggu: 'minggu ini', bulan: 'tersisa bulan ini', tim: 'mendatang untuk tim Anda', semua: 'mendatang' })[S.rentang] : 'Jadwal pelayanan') + '</p>' +
     '<div class="pil">' + pil.map(p => '<button data-a="rentang" data-x="' + p[0] + '" aria-pressed="' + (S.rentang === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
     (urus.length ? '<button class="banner" data-a="belum"><span class="ic">' + ik('bendera') + '</span><b>' + urus.length + ' jadwal belum lengkap</b>' + ik('kanan') + '</button>' : '') +
     (a.length ? '<div class="rel">' + a.slice(0, 20).map(kBesar).join('') + '</div>'
       : '<div class="hampa">Tidak ada jadwal ' + ({ minggu: 'tersisa minggu ini', bulan: 'tersisa bulan ini', tim: 'mendatang untuk tim Anda', semua: 'mendatang' })[S.rentang] + '.</div>') +
     (depan.length ? '<h2 class="sub">Tanggal berikutnya</h2><div class="kisi">' + depan.map(([d, x]) =>
-      '<button class="kartu mini s-' + stKelompok(x) + '" data-a="keHari" data-x="' + d + '"><span class="kepala"><i>' + ik('kal') + '</i><span><h3>' + fTgl(d) + '</h3><small>' + x.length + ' ibadah</small></span></span><span class="kaki">' + hitung(x).lengkap + '/' + x.length + ' lengkap' + ik('kanan') + '</span></button>').join('') + '</div>' : '');
+      '<button class="kartu mini s-' + stKelompok(x) + '" data-a="keHari" data-x="' + d + '"><h3>' + fTgl(d) + '</h3>' + panah + '<small>' + x.length + ' ibadah</small><span class="st">' + hitung(x).lengkap + '/' + x.length + ' lengkap</span></button>').join('') + '</div>' : '');
 }
 
+const panah = '<svg class="i panah" viewBox="0 0 24 24" aria-hidden="true">' + P.serong + '</svg>';
 function kBesar(j) {
   const kru = [...new Set(j.v.slice(3).filter(Boolean))];
-  return '<button class="kartu besar s-' + j.st + '" data-a="detail" data-x="' + j.b + '"><span class="atas"><span class="lingk">' + ik('panggung') + '</span>' +
+  return '<button class="kartu besar s-' + j.st + '" style="--p:' + j.pct + '%" data-a="detail" data-x="' + j.b + '"><span class="atas"><span class="tgl">' + fTgl(j.d) + '</span>' +
     '<span class="tumpuk" aria-hidden="true">' + kru.slice(0, 2).map(n => '<span>' + esc(inisial(n)) + '</span>').join('') + (kru.length > 2 ? '<span>+' + (kru.length - 2) + '</span>' : '') + '</span></span>' +
-    '<small>' + esc(j.gl) + '</small><h3>' + esc(j.ibadah) + '</h3><small>' + esc(j.tim || 'Tim belum ditentukan') + '</small>' +
-    '<span class="bawah"><span><small>Tanggal</small><b>' + fTgl(j.d) + '</b></span>' + cincin(j.pct, '<i>' + ik('serong') + '</i>') + '</span></button>';
+    '<h3>' + esc(j.ibadah) + '</h3><small>' + esc(pendekGL(j.gl)) + ' · ' + esc(j.tim || 'Tim belum ditentukan') + '</small>' +
+    '<span class="bawah"><span class="st">' + STATUS[j.st] + '</span>' + panah + '</span></button>';
 }
 
 const saringGL = a => S.gl ? a.filter(j => j.gl === S.gl) : a;
@@ -255,15 +258,15 @@ function hJadwal() {
   return '<header class="top tengah"><button class="bulat" data-a="hariIni" aria-label="Ke jadwal terdekat" title="Ke jadwal terdekat">' + ik('kal') + '</button><h1>Jadwal ibadah</h1>' +
     (bolehTambah() ? '<button class="bulat aksen" data-a="tambah" aria-label="Tambah jadwal" title="Tambah jadwal">' + ik('tambah') + '</button>' : '<button class="bulat" data-a="cari" aria-label="Cari">' + ik('cari') + '</button>') + '</header>' + pilGL() +
     '<div class="belah"><div><section class="panel">' + kepalaBulan() + '<div class="kal">' + kal + '</div>' +
-    (hr.length ? '<div class="kartu maju s-' + stKelompok(hr) + '"><span><b>' + fTgl(S.hari) + '</b><small>' + hitung(hr).lengkap + ' dari ' + hr.length + ' ibadah lengkap</small></span>' + cincin(pc, pc + '%', '#8579e8') + '</div>' : '') + '</section>' +
+    (hr.length ? '<div class="kartu maju s-' + stKelompok(hr) + '"><span><b>' + fTgl(S.hari) + '</b><small>' + hitung(hr).lengkap + ' dari ' + hr.length + ' ibadah lengkap</small></span>' + cincin(pc, pc + '%', 'var(--aksen)') + '</div>' : '') + '</section>' +
     (per.size ? '<section class="panel"><div class="barisan"><span class="bulat kecil aksen">' + ik('grafik') + '</span><h2>Kelengkapan per tanggal</h2></div><div class="batang">' +
       [...per].map(([d, x]) => { const q = pctLengkap(x); return '<button data-a="hari" data-x="' + d + '" aria-pressed="' + (d === S.hari) + '" aria-label="' + fTgl(d) + ', ' + q + '% lengkap"><span class="kolom"><u class="num">' + q + '%</u><s class="arsir" style="height:' + (20 + q * .7) + 'px"></s></span><span class="num">' + HARI[tgl(d).getDay()] + ' ' + tgl(d).getDate() + '</span></button>'; }).join('') + '</div></section>' : '') +
     '</div><section>' + (hr.length ? '<div class="daftar">' + hr.map(j => kItem(j)).join('') + '</div>' : '<div class="hampa">' + (per.size ? 'Pilih tanggal yang bertanda titik untuk melihat ibadahnya.' : 'Belum ada jadwal di bulan ini.') + '</div>') + '</section></div>';
 }
 
 function kItem(j, tanggal, catatan) {
-  return '<button class="kartu item s-' + j.st + '" data-a="detail" data-x="' + j.b + '"><span class="isi"><small>' + (tanggal && j.d ? fTgl(j.d, j.d.slice(0, 4) !== hariIni().slice(0, 4)) + ' · ' : '') + esc(pendekGL(j.gl)) + '</small><h3>' + esc(j.ibadah) + '</h3><small>' +
-    esc(catatan || (j.tim || 'Tim belum ditentukan') + (j.v[kol('SC')] ? ' · SC ' + j.v[kol('SC')] : '')) + '</small></span>' + cincin(j.pct, j.pct + '%', '#8579e8') + '</button>';
+  return '<button class="kartu item s-' + j.st + '" data-a="detail" data-x="' + j.b + '">' + cincin(j.pct, j.pct + '%') + '<span class="isi"><h3>' + esc(j.ibadah) + '</h3><small>' + (tanggal && j.d ? fTgl(j.d, j.d.slice(0, 4) !== hariIni().slice(0, 4)) + ' · ' : '') + esc(pendekGL(j.gl)) + '</small><small>' +
+    esc(catatan || (j.tim || 'Tim belum ditentukan') + (j.v[kol('SC')] ? ' · SC ' + j.v[kol('SC')] : '')) + '</small></span>' + panah + '</button>';
 }
 
 function hSaya() {
@@ -273,7 +276,7 @@ function hSaya() {
     (admin() ? 'Pastikan nama di Profil › Kelola akses sama dengan yang tertulis di jadwal.' : 'Jika nama ini berbeda dengan yang tertulis di jadwal, minta Admin memperbaikinya.') + '</div>';
   const n = depan[0], sisa = n && Math.round((tgl(n.d) - tgl(t)) / 864e5);
   const a = S.waktu === 'lalu' ? lalu : depan;
-  return kepala + '<div class="belah"><div>' + (n ? '<button class="kartu utamaSaya" data-a="detail" data-x="' + n.b + '"><span class="barisan"><small style="flex:1">Tugas berikutnya</small><span class="tag" style="background:var(--ungu);color:#fff">' + (sisa === 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : sisa + ' hari lagi') + '</span></span>' +
+  return kepala + '<div class="belah"><div>' + (n ? '<button class="kartu utamaSaya" data-a="detail" data-x="' + n.b + '"><span class="barisan"><small style="flex:1">Tugas berikutnya</small><span class="tag isi-aksen">' + (sisa === 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : sisa + ' hari lagi') + '</span></span>' +
       '<h2>' + fTgl(n.d, true) + '</h2><b>' + esc(n.ibadah) + '</b><small>' + esc(n.gl) + (n.tim ? ' · ' + esc(n.tim) : '') + '</small><span class="chip">' + n.saya.map(k => '<span class="tag">' + k + '</span>').join('') + '</span></button><button class="tbl" data-a="tukar" data-x="' + n.b + '" data-n="' + esc(kecil(D.user.nama)) + '" style="margin-bottom:10px">' + ik('tukar') + 'Cari tukar jadwal</button>'
       : '<div class="hampa" style="margin-bottom:10px">Belum ada tugas mendatang untuk Anda.</div>') +
     '<div class="pil"><button data-a="waktu" data-x="depan" aria-pressed="' + (S.waktu !== 'lalu') + '">Mendatang (' + depan.length + ')</button><button data-a="waktu" data-x="lalu" aria-pressed="' + (S.waktu === 'lalu') + '">Sudah lewat (' + lalu.length + ')</button></div></div><section>' +
@@ -286,28 +289,28 @@ function hTim() {
   let mulai = 0;
   const busur = Object.keys(h).filter(s => h[s]).map(s => {
     const pj = h[s] / a.length * k, celah = h[s] === a.length ? 0 : 9;
-    const o = '<circle cx="50" cy="50" r="42" fill="none" stroke="var(--' + { lengkap: 'mint', sebagian: 'peri', kosong: 'pink' }[s] + ')" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + Math.max(pj - celah, .1) + ' ' + k + '" stroke-dashoffset="' + -(mulai + celah / 2) + '"/>';
+    const o = '<circle cx="50" cy="50" r="42" fill="none" stroke="var(--' + { lengkap: 'ok', sebagian: 'setengah', kosong: 'belum' }[s] + ')" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + Math.max(pj - celah, .1) + ' ' + k + '" stroke-dashoffset="' + -(mulai + celah / 2) + '"/>';
     mulai += pj; return o;
   }).join('');
   const tim = [...kelompok(a.filter(j => j.tim), j => j.tim)].sort((x, y) => (timSaya(y[0]) - timSaya(x[0])) || x[0].localeCompare(y[0]));
-  return '<header class="top tengah"><h1 style="text-align:left">Tim pelayanan</h1><button class="bulat" data-a="cari" aria-label="Cari">' + ik('cari') + '</button></header>' + pilGL() +
+  return '<header class="top"><h1>Tim pelayanan</h1><button class="bulat" data-a="cari" aria-label="Cari">' + ik('cari') + '</button></header>' + pilGL() +
     '<div class="belah"><section class="panel">' + kepalaBulan() + (a.length ? '<div class="donat"><ul>' + Object.keys(h).map(s => '<li><i class="s-' + s + '"></i>' + STATUS[s] + '<b class="num">' + h[s] + '</b></li>').join('') +
-      '</ul><div class="gbr"><svg viewBox="0 0 100 100" width="100%" style="transform:rotate(-90deg)" aria-hidden="true"><circle cx="50" cy="50" r="32" fill="#38373c"/>' + busur + '</svg><div><strong class="num">' + a.length + '</strong><small class="mute">ibadah</small></div></div></div>' : '<p class="mute" style="margin-top:16px">Belum ada jadwal di bulan ini.</p>') + '</section>' +
+      '</ul><div class="gbr"><svg viewBox="0 0 100 100" width="100%" style="transform:rotate(-90deg)" aria-hidden="true"><circle cx="50" cy="50" r="32" fill="#1a1e1e"/>' + busur + '</svg><div><strong class="num">' + a.length + '</strong><small class="mute">ibadah</small></div></div></div>' : '<p class="mute" style="margin-top:16px">Belum ada jadwal di bulan ini.</p>') + '</section>' +
     '<section>' + (timReminder().length ? '<button class="banner" data-a="reminder"><span class="ic">' + ik('lonceng') + '</span><b>Kirim reminder bulanan</b>' + ik('kanan') + '</button>' : '') + (tim.length ? '<h2 class="sub" style="margin-top:4px">Tim bertugas <span>' + tim.length + ' tim</span></h2><div class="kisi">' + tim.map(([n, x]) =>
-      '<button class="kartu mini s-' + stKelompok(x) + '" data-a="timDetail" data-x="' + esc(n) + '"><span class="kepala"><i>' + ik('tim') + '</i><span><h3>' + esc(pendekTim(n)) + '</h3><small>' + (timSaya(n) ? 'Tim saya · ' : '') + x.length + ' jadwal</small></span></span><span class="kaki">Lihat jadwal' + ik('kanan') + '</span></button>').join('') + '</div>' : '') + '</section></div>';
+      '<button class="kartu mini s-' + stKelompok(x) + '" data-a="timDetail" data-x="' + esc(n) + '"><h3>' + esc(pendekTim(n)) + '</h3>' + panah + '<small>' + (timSaya(n) ? 'Tim saya · ' : '') + x.length + ' jadwal</small><span class="st">' + STATUS[stKelompok(x)] + '</span></button>').join('') + '</div>' : '') + '</section></div>';
 }
 
 const tanpaAkun = () => { const ada = new Set(users.map(u => kecil(u.nama))); return new Set(D.member.map(m => kecil(m.n)).filter(n => !ada.has(n))).size; };
 
 function hOrang() {
   const u = D.user;
-  return '<header class="top tengah"><h1 style="text-align:left">Profil</h1><button class="bulat" data-a="segar" aria-label="Muat ulang data" title="Muat ulang data">' + ik('segar') + '</button></header><div class="belah"><div>' +
-    '<section class="kartu" style="background:var(--lav);padding:14px;margin-bottom:10px"><span class="ava" style="width:42px;height:42px;font-size:15px;margin-bottom:8px">' + esc(inisial(u.nama || u.email)) + '</span><h2 style="font-size:19px">' + esc(u.nama || u.email) + '</h2><small style="overflow-wrap:anywhere">' + esc(u.email) + '</small><small style="margin-top:4px;color:var(--ink)">' + esc(u.peran) + (u.tim.length ? ' · ' + esc(u.tim.join(', ')) : '') + '</small></section>' +
+  return '<header class="top"><h1>Profil</h1><button class="bulat" data-a="segar" aria-label="Muat ulang data" title="Muat ulang data">' + ik('segar') + '</button></header><div class="belah"><div>' +
+    '<section class="kartu profil"><span class="ava aktif">' + esc(inisial(u.nama || u.email)) + '</span><div><h2>' + esc(u.nama || u.email) + '</h2><small>' + esc(u.email) + '</small><small>' + esc(u.peran) + (u.tim.length ? ' · ' + esc(u.tim.join(', ')) : '') + '</small></div></section>' +
     '<button class="tbl" data-a="keluar">' + ik('keluar') + 'Keluar</button>' +
     (admin() && rusak.length ? '<h2 class="sub">Tanggal perlu diperbaiki <span>' + rusak.length + '</span></h2><div class="daftar">' + rusak.map(j =>
       '<button class="item gelap" data-a="detail" data-x="' + j.b + '">' + ik('awas') + '<span class="isi"><h3>' + esc(j.ibadah || 'Tanpa nama ibadah') + '</h3><small>Baris ' + j.b + ' · ' + esc(pendekGL(j.gl)) + ' · ' + (j.mentah ? 'tertulis “' + esc(j.mentah) + '”' : 'tanggal kosong') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '') + '</div>' +
     (admin() ? '<section><h2 class="sub" style="margin-top:8px;align-items:center">Kelola akses <button class="bulat kecil aksen" data-a="userBaru" aria-label="Tambah user">' + ik('tambah') + '</button></h2>' +
-      (users ? '<p class="mute ketT">' + users.length + ' akun. Anggota yang emailnya diisi di Database Member otomatis punya akun; ' + tanpaAkun() + ' orang belum.</p>' + (users.length > 8 ? '<input id="saringUser" type="search" placeholder="Saring nama, email, atau peran" aria-label="Saring user" style="margin-bottom:8px">' : '') + '<div class="daftar">' + users.map(x => '<button class="item gelap" data-t="' + esc(kecil(x.nama + ' ' + x.email + ' ' + x.peran + ' ' + x.tim.join(' '))) + '" data-a="user" data-x="' + esc(x.email) + '"' + (x.aktif ? '' : ' style="opacity:.6"') + '><span class="ava" style="background:' + (x.peran === 'Admin' ? 'var(--ungu)' : 'var(--panel2)') + '">' + esc(inisial(x.nama || x.email)) + '</span><span class="isi"><h3>' + esc(x.nama || x.email) + '</h3><small>' + esc(x.email) + '</small><small>' + (x.peran || 'Peran belum diatur') + (x.ganda ? '</small><small class="bentrok">Email dipakai beberapa nama, belum bisa login' : x.aktif ? '' : ' · Nonaktif') + (x.tim.length ? ' · ' + esc(x.tim.join(', ')) : '') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<p class="mute">Memuat daftar user…</p>') + '</section>' : '') + '</div>';
+      (users ? '<p class="mute ketT">' + users.length + ' akun. Anggota yang emailnya diisi di Database Member otomatis punya akun; ' + tanpaAkun() + ' orang belum.</p>' + (users.length > 8 ? '<input id="saringUser" type="search" placeholder="Saring nama, email, atau peran" aria-label="Saring user" style="margin-bottom:8px">' : '') + '<div class="daftar">' + users.map(x => '<button class="item gelap" data-t="' + esc(kecil(x.nama + ' ' + x.email + ' ' + x.peran + ' ' + x.tim.join(' '))) + '" data-a="user" data-x="' + esc(x.email) + '"' + (x.aktif ? '' : ' style="opacity:.6"') + '><span class="ava' + (x.peran === 'Admin' ? ' aktif' : '') + '">' + esc(inisial(x.nama || x.email)) + '</span><span class="isi"><h3>' + esc(x.nama || x.email) + '</h3><small>' + esc(x.email) + '</small><small>' + (x.peran || 'Peran belum diatur') + (x.ganda ? '</small><small class="bentrok">Email dipakai beberapa nama, belum bisa login' : x.aktif ? '' : ' · Nonaktif') + (x.tim.length ? ' · ' + esc(x.tim.join(', ')) : '') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<p class="mute">Memuat daftar user…</p>') + '</section>' : '') + '</div>';
 }
 
 /* ---------- lembar bawah ---------- */
@@ -330,7 +333,7 @@ function lDetail(b) {
   const j = cariBaris(b); if (!j) return;
   const depan = j.d && j.d >= hariIni();
   lembar(judulL(esc(j.ibadah), (j.d ? fTgl(j.d, true) : 'Tanggal tidak valid') + ' · ' + esc(j.gl)) +
-    '<span class="tag s-' + j.st + '">' + STATUS[j.st] + '</span> <span class="tag" style="background:var(--panel2);color:#fff">' + esc(j.tim || 'Tim belum ditentukan') + '</span>' +
+    '<span class="st s-' + j.st + '" style="margin-right:8px">' + STATUS[j.st] + '</span> <span class="tag">' + esc(j.tim || 'Tim belum ditentukan') + '</span>' +
     '<div class="posisi">' + D.kolom.slice(4).map((k, i) => {
       const n = j.v[i + 3];
       if (!n && /^(Runner|Fieldman 3)/.test(k)) return '';
@@ -534,7 +537,7 @@ function lReminder(tim) {
     (M.baris.length ? '<button class="banner" data-a="grupR" style="margin:8px 0 0"><span class="ic">' + ik('tim') + '</span><b>Pesan untuk grup tim</b>' + ik('kanan') + '</button>' : '') +
     '<h2 class="sub">Per anggota <span>' + (ada.length ? ada.filter(o => dikirim[kunciKirim(o.n)]).length + ' dari ' + ada.length + ' sudah dibuka' : '') + '</span></h2>' +
     (ada.length ? '<div class="daftar">' + ada.map(o => { const ya = dikirim[kunciKirim(o.n)];
-      return '<div class="item gelap orangR"><button class="bukaR" data-a="orangR" data-n="' + esc(o.n) + '"><span class="ava" style="background:' + (ya ? 'var(--mint)' : 'var(--peri)') + ';color:var(--ink)">' + (ya ? ik('centang') : esc(inisial(nama(o.n)))) + '</span><span class="isi"><h3>' + esc(nama(o.n)) + '</h3>' +
+      return '<div class="item gelap orangR"><button class="bukaR" data-a="orangR" data-n="' + esc(o.n) + '"><span class="ava' + (ya ? ' aktif' : '') + '">' + (ya ? ik('centang') : esc(inisial(nama(o.n)))) + '</span><span class="isi"><h3>' + esc(nama(o.n)) + '</h3>' +
         o.j.map(j => '<small>' + fTgl(j.d) + ' · ' + esc(j.ibadah) + ' · ' + esc(posisiDi(j, o.n).join(', ')) + '</small>').join('') + (D.hp.get(o.n) ? '' : '<small class="bentrok">Belum ada nomor HP</small>') + '</span></button><a class="bulat kecil kirimR' + (D.hp.get(o.n) ? ' aksen' : '') + '" target="_blank" rel="noopener" data-a="tandai" data-n="' + esc(o.n) + '" href="' + esc(waUrl(pesanOrang(o), o.n)) + '" aria-label="Kirim WhatsApp ke ' + esc(nama(o.n)) + '" title="Kirim WhatsApp">' + ik('pesan') + '</a></div>'; }).join('') + '</div>' : '<div class="hampa">Belum ada anggota tim ini yang terjadwal.</div>') +
     (tanpa.length ? '<p class="mute ketT" style="margin-top:10px">Tidak terjadwal: ' + esc(tanpa.map(o => rapi(o.n)).join(', ')) + '</p>' : '') +
     '<button class="tbl" data-a="ubahTpl" style="margin-top:10px">' + ik('pena') + 'Ubah template pesan</button>');
