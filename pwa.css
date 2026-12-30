@@ -1,0 +1,5 @@
+@font-face{font-family:Urbanist;font-weight:100 900;font-display:swap;src:url(fonts/urbanist.woff2) format("woff2")}
+body{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
+.app{padding-top:calc(env(safe-area-inset-top) + 16px)}
+.luring{position:sticky;top:env(safe-area-inset-top);z-index:9;background:var(--peri);color:var(--ink);border-radius:14px;padding:7px 12px;margin-bottom:10px;font-size:13px;font-weight:600}
+@media(min-width:900px){.app{padding-top:22px}}

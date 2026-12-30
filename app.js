@@ -1,0 +1,695 @@
+'use strict';
+// Tampilan dan logika bersama. Khusus PWA ada di pwa.js.
+const BOOT = { token: '', pesan: '', authUrl: '', emailSesi: '' };
+/* ---------- util ---------- */
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kecil = s => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
+const HARI = ['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
+const BLN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const iso = d => d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+const tgl = s => { const p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]); };
+const geser = (s, n) => { const d = tgl(s); d.setDate(d.getDate() + n); return iso(d); };
+const fTgl = (s, thn) => { const d = tgl(s); return HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BLN[d.getMonth()] + (thn ? ' ' + d.getFullYear() : ''); };
+const inisial = n => (String(n).replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('') || '?').toUpperCase();
+const pendekTim = t => t.replace(/^Tim\s+/i, '');
+const pendekGL = g => g.replace(/^GMS\s+/i, '');
+
+const P = {
+  rumah:'<path d="M4 10.5 12 4l8 6.5-1.6 8.2a1.6 1.6 0 0 1-1.6 1.3H7.2a1.6 1.6 0 0 1-1.6-1.3z"/><path d="M9.5 15.5a4 4 0 0 0 5 0"/>',
+  kal:'<rect x="4" y="5" width="16" height="15" rx="4"/><path d="M4 10h16M8.5 3v4M15.5 3v4M9 15l2 2 4-4"/>',
+  tim:'<circle cx="9" cy="8.5" r="3.5"/><path d="M3 19c.6-3.3 3-5 6-5s5.400 1.700 6 5M15.500 5.300a3.500 3.500 0 0 1 0 6.400M17.500 14.500c2 .700 3.200 2.200 3.500 4.500"/>',
+  orang:'<circle cx="12" cy="8" r="4"/><path d="M5.500 20c.600-4 3-6 6.500-6s5.900 2 6.500 6"/>',
+  cari:'<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4 4"/>',
+  saya:'<path d="M12 4.200l2.300 4.700 5.200.700-3.800 3.600.900 5.200-4.600-2.500-4.600 2.500.900-5.200L4.500 9.600l5.200-.700z"/>',
+  tukar:'<path d="M4 8.500h15M15 4.500l4 4-4 4M20 15.500H5M9 11.500l-4 4 4 4"/>',
+  salin:'<rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h1"/>',
+  lonceng:'<path d="M6.500 16V11a5.500 5.500 0 0 1 11 0v5l1.500 2H5zM10 20.500a2.200 2.200 0 0 0 4 0"/>',
+  pesan:'<path d="M20 11.500a8 8 0 0 1-11.700 7.100L4 20l1.400-4.200A8 8 0 1 1 20 11.500z"/>',
+  centang:'<path d="m5 12.500 4.500 4.500L19 7.500"/>',
+  bendera:'<path d="M5 21V4.500c4-2 7 2 14 0V14c-7 2-10-2-14 0"/>',
+  kanan:'<path d="M4 12h16M14 6l6 6-6 6"/>', serong:'<path d="M7 17 17 7M9 7h8v8"/>',
+  kiriK:'<path d="m14.500 6-6 6 6 6"/>', kananK:'<path d="m9.500 6 6 6-6 6"/>',
+  tambah:'<path d="M12 5v14M5 12h14"/>', tutup:'<path d="M6 6l12 12M18 6 6 18"/>',
+  pena:'<path d="m5 19 1-4L16.500 4.500a2 2 0 0 1 3 3L9 18z"/><path d="m14.500 6.500 3 3"/>',
+  panggung:'<rect x="4" y="4.500" width="16" height="11" rx="3"/><path d="M12 15.500V20M8 20h8"/>',
+  grafik:'<rect x="4" y="4" width="16" height="16" rx="5"/><path d="M8.500 15v-3M12 15V9M15.500 15v-4.500"/>',
+  segar:'<path d="M19 12a7 7 0 1 1-2.200-5.100L19 9M19 4.500V9h-4.500"/>',
+  keluar:'<path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H9"/>',
+  awas:'<path d="M12 4 3.500 19h17z"/><path d="M12 10v4M12 16.500v.100"/>'
+};
+const ik = n => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
+const cincin = (pct, isi, warna, latar) => {
+  const k = 2 * Math.PI * 44;
+  return '<span class="cincin"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="' + (latar || '#ffffff66') + '" stroke-width="7"/>' +
+    (pct ? '<circle cx="50" cy="50" r="44" fill="none" stroke="' + (warna || '#fff') + '" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + k * pct / 100 + ' ' + k + '"/>' : '') + '</svg>' + isi + '</span>';
+};
+
+/* ---------- penyimpanan token & panggilan server ---------- */
+let token = '';
+const simpan = t => { token = t; try { t ? localStorage.setItem('jp_token', t) : localStorage.removeItem('jp_token'); } catch (e) {} };
+try { token = localStorage.getItem('jp_token') || ''; } catch (e) {}
+
+function panggil(aksi, data) {
+  return new Promise((ya, tidak) => {
+    google.script.run
+      .withSuccessHandler(r => {
+        if (r && r.ok) return ya(r.data);
+        const e = new Error(r ? r.pesan : 'Tidak ada jawaban dari server.');
+        e.kode = r && r.kode;
+        if (e.kode === 'LOGIN') { simpan(''); D = null; tutupLembar(); layarMasuk(e.message); }
+        tidak(e);
+      })
+      .withFailureHandler(() => tidak(new Error('Koneksi terputus. Periksa internet lalu coba lagi.')))
+      .api(token, aksi, data || null);
+  });
+}
+
+/* ---------- data ---------- */
+let D = null;       // {user, kolom, wajib, member, jadwal}
+let R = [];         // jadwal dengan tanggal valid, terurut
+let rusak = [];     // jadwal tanpa tanggal valid
+let users = null;
+let dimuat = 0;
+let S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' };
+const hariIni = () => iso(new Date());
+const kol = n => D.kolom.indexOf(n) - 1;   // indeks ke dalam j.v
+const admin = () => D.user.peran === 'Admin';
+const timSaya = t => D.user.tim.some(x => kecil(x) === kecil(t));
+const bolehUbah = j => admin() || timSaya(j.tim);
+const bolehTambah = () => admin() || D.user.tim.length > 0;
+
+function olah() {
+  const iw = D.wajib.map(kol), iKru = D.kolom.slice(6).map(kol);
+  D.namaSD = [...new Set(D.member.filter(m => m.p === 'Service Director').map(m => kecil(m.n)))];
+  D.jadwal.forEach(j => {
+    j.gl = j.v[0]; j.ibadah = j.v[1]; j.tim = j.v[2];
+    const isi = iw.filter(i => j.v[i]).length;
+    j.pct = Math.round(isi / iw.length * 100);
+    j.st = isi === iw.length ? 'lengkap' : iKru.some(i => j.v[i]) ? 'sebagian' : 'kosong';
+  });
+  const aku = kecil(D.user.nama);
+  D.tampil = new Map(D.member.map(m => [kecil(m.n), m.n]));
+  D.hp = new Map();
+  D.member.forEach(m => { const k = kecil(m.n); if (m.h) D.hp.set(k, D.hp.has(k) && D.hp.get(k) !== m.h ? '' : m.h); }); // nama kembar dengan nomor berbeda: jangan menebak
+  D.timDB = new Map(D.member.filter(m => m.t && m.p !== 'Service Director').map(m => [kecil(m.n), m.t]));
+  D.jadwal.forEach(j => {
+    j.org = D.kolom.slice(4).flatMap((k, i) => String(j.v[i + 3]).split(/[()+\/&]/).map(x => x.trim()).filter(Boolean).map(x => {
+      const n = baku(kecil(x), k);
+      if (!D.tampil.has(n)) D.tampil.set(n, x);
+      return { k: k, n: n };
+    }));
+    j.saya = aku ? posisiDi(j, aku) : [];
+  });
+  hitungStatus();
+  R = D.jadwal.filter(j => j.d).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.gl.localeCompare(b.gl) || a.ibadah.localeCompare(b.ibadah));
+  rusak = D.jadwal.filter(j => !j.d);
+}
+/** Nama baku (huruf kecil). Khusus kolom SD, singkatan ("Kenji", "Felicia A") dijadikan
+ *  nama lengkap bila hanya cocok dengan satu SD di database. */
+function baku(n, k) {
+  if (k !== 'SD' || D.namaSD.includes(n)) return n;
+  const a = n.split(' '), c = D.namaSD.filter(s => { const b = s.split(' '); return a.length <= b.length && a.every((w, x) => b[x].startsWith(w)); });
+  return c.length === 1 ? c[0] : n;
+}
+const posisiDi = (j, n) => [...new Set(j.org.filter(o => o.n === n).map(o => o.k))];
+const STATUS = { lengkap: 'Lengkap', sebagian: 'Terisi sebagian', kosong: 'Belum diisi' };
+const hitung = a => { const h = { lengkap: 0, sebagian: 0, kosong: 0 }; a.forEach(j => h[j.st]++); return h; };
+const stKelompok = a => { const h = hitung(a); return h.lengkap === a.length ? 'lengkap' : h.kosong === a.length ? 'kosong' : 'sebagian'; };
+const pctLengkap = a => a.length ? Math.round(hitung(a).lengkap / a.length * 100) : 0;
+const kelompok = (a, f) => { const m = new Map(); a.forEach(j => { const k = f(j); m.has(k) ? m.get(k).push(j) : m.set(k, [j]); }); return m; };
+const unik = a => { // gabungkan beda huruf besar/kecil, pakai ejaan yang paling sering
+  const m = new Map();
+  a.forEach(x => { x = String(x).trim(); if (!x) return; const k = kecil(x); if (!m.has(k)) m.set(k, new Map()); const n = m.get(k); n.set(x, (n.get(x) || 0) + 1); });
+  return [...m.values()].map(n => [...n].sort((p, q) => q[1] - p[1])[0][0]).sort((p, q) => p.localeCompare(q));
+};
+const daftarGL = () => unik(D.jadwal.map(j => j.gl));
+const daftarTim = () => unik(D.jadwal.map(j => j.tim).concat(D.member.filter(m => m.p !== 'Service Director').map(m => m.t), D.user.tim, users ? users.flatMap(u => u.tim) : []));
+
+const anggota = t => D.member.filter(m => m.t && kecil(m.t) === kecil(t));
+/** Saran nama: anggota tim terpilih dulu, lalu database, lalu nama yang pernah dijadwalkan. */
+function saranNama(posisi, tim, gl) {
+  const ada = new Set(), hasil = [];
+  const tambah = (n, ket) => { const k = kecil(n); if (k && !ada.has(k)) { ada.add(k); hasil.push([String(n).trim(), ket || '']); } };
+  const db = f => D.member.filter(f).forEach(m => tambah(m.n, m.t || m.g));
+  const riwayat = ks => unik(D.jadwal.filter(j => !gl || j.gl === gl).concat().flatMap(j => ks.map(i => j.v[i]))).forEach(n => tambah(n));
+  if (posisi === 'SD') {
+    db(m => m.p === 'Service Director' && m.g === gl); db(m => m.p === 'Service Director'); riwayat([kol('SD')]);
+  } else if (posisi === 'SC') {
+    db(m => m.p === 'Service Coordinator' && kecil(m.t) === kecil(tim)); db(m => m.p === 'Service Coordinator'); riwayat([kol('SC')]);
+  } else {
+    db(m => tim && kecil(m.t) === kecil(tim)); riwayat(D.kolom.slice(5).map(kol)); db(() => true);
+    unik(D.jadwal.flatMap(j => j.v.slice(3))).forEach(n => tambah(n));
+  }
+  return hasil;
+}
+
+/** Ibadah lain di tanggal yang sama tempat orang ini juga bertugas. */
+function bentrok(nama, d, baris) {
+  const n = kecil(nama);
+  if (!n || !d) return [];
+  return R.filter(j => j.d === d && j.b !== baris && j.v.slice(3).some(x => kecil(x) === n));
+}
+const teksBentrok = a => a.length ? 'Tanggal sama juga bertugas di: ' + a.map(j => j.ibadah + ' (' + pendekGL(j.gl) + ')').join(', ') : '';
+
+async function muat(diam) {
+  if (!diam) $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Memuat jadwal…</div>';
+  try {
+    D = await panggil('muat');
+    dimuat = Date.now();
+    olah();
+    if (!S.hari) pilihHariAwal();
+    gambar();
+    if (admin() && !users) panggil('daftarUser').then(u => { users = u; if (S.hal === 'orang') gambar(); }).catch(() => {});
+  } catch (e) {
+    if (e.kode === 'LOGIN') return;
+    if (diam && D) return kabar(e.message);
+    $('#akar').innerHTML = '<div class="masuk"><h1>Belum bisa memuat</h1><p>' + esc(e.message) + '</p><button class="tbl utama" data-a="muatUlang">Coba lagi</button></div>';
+  }
+}
+function pilihHariAwal() {
+  const n = R.find(j => j.d >= hariIni());
+  S.hari = n ? n.d : hariIni();
+  S.bulan = S.hari.slice(0, 7);
+}
+
+/* ---------- layar ---------- */
+function layarMasuk(pesan) {
+  const g = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.500c0-1.600-.100-2.800-.400-4H24v7.500h12c-.200 2-1.500 5-4.500 7l6.900 5.300C42.500 36.600 45 31.200 45 24.500z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.400-5.300L31.500 35.300c-1.800 1.300-4.300 2.200-7.500 2.200-5.800 0-10.700-3.800-12.400-9.100l-7.100 5.500C8 41 15.400 46 24 46z"/><path fill="#FBBC05" d="M11.600 28.400a13.600 13.600 0 0 1 0-8.800l-7.100-5.500a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.500c4.100 0 6.900 1.800 8.500 3.300l6.200-6C34.900 4.200 29.900 2 24 2 15.400 2 8 7 4.500 14.100l7.100 5.500C13.300 14.300 18.200 10.500 24 10.500z"/></svg>';
+  $('#akar').innerHTML = '<main class="masuk"><span class="bulat aksen" style="width:52px;height:52px">' + ik('kal') + '</span><h1>Jadwal<br>Pelayanan</h1>' +
+    '<p>Masuk dengan akun Google yang sudah didaftarkan Admin.</p>' +
+    (pesan ? '<div class="salah" role="alert">' + esc(pesan) + '</div>' : '') +
+    (BOOT.authUrl ? '<a class="tbl putih" target="_top" href="' + esc(BOOT.authUrl) + '">' + g + 'Masuk dengan Google</a>' : '') +
+    (BOOT.emailSesi ? '<button class="tbl" data-a="loginSesi">Lanjut sebagai ' + esc(BOOT.emailSesi) + '</button>' : '') +
+    (!BOOT.authUrl && !BOOT.emailSesi ? '<div class="salah">Login Google belum dikonfigurasi. Hubungi Admin.</div>' : '') + '</main>';
+}
+
+function gambar() {
+  if (!D) return;
+  const h = { rumah: hRumah, jadwal: hJadwal, saya: hSaya, tim: hTim, orang: hOrang }[S.hal]();
+  const nav = [['rumah', 'rumah', 'Beranda'], ['jadwal', 'kal', 'Jadwal'], ['saya', 'saya', 'Jadwal saya'], ['tim', 'tim', 'Tim'], ['orang', 'orang', 'Profil']];
+  $('#akar').innerHTML = '<main class="app">' + h + '</main><nav class="nav" aria-label="Menu utama">' +
+    nav.map(n => '<button data-a="hal" data-x="' + n[0] + '" aria-label="' + n[2] + '" title="' + n[2] + '"' + (S.hal === n[0] ? ' aria-current="page"' : '') + '>' + ik(n[1]) + '</button>').join('') + '</nav>';
+  document.querySelectorAll('.batang [aria-pressed=true],.pil [aria-pressed=true]').forEach(p => {
+    const w = p.parentNode;
+    w.scrollLeft += p.getBoundingClientRect().left - w.getBoundingClientRect().left - (w.clientWidth - p.offsetWidth) / 2;
+  });
+}
+
+function dataRentang() {
+  const t = hariIni();
+  if (S.rentang === 'tim') return R.filter(j => j.d >= t && timSaya(j.tim));
+  if (S.rentang === 'bulan') return R.filter(j => j.d >= t && j.d.slice(0, 7) === t.slice(0, 7));
+  if (S.rentang === 'semua') return R.filter(j => j.d >= t);
+  const min = geser(t, 7 - (tgl(t).getDay() || 7));
+  return R.filter(j => j.d >= t && j.d <= min);
+}
+
+function hRumah() {
+  const a = dataRentang();
+  const pil = [['minggu', 'Minggu ini'], ['bulan', 'Bulan ini'], ['semua', 'Mendatang']];
+  if (D.user.tim.length) pil.splice(1, 0, ['tim', 'Tim saya']);
+  const urus = a.filter(j => j.st !== 'lengkap' && bolehUbah(j));
+  const depan = [...kelompok(R.filter(j => j.d > hariIni()), j => j.d)].slice(0, 8);
+  return '<header class="top"><h1>Jadwal Pelayanan</h1><button class="bulat" data-a="cari" aria-label="Cari nama atau ibadah">' + ik('cari') + '</button></header>' +
+    '<div class="pil">' + pil.map(p => '<button data-a="rentang" data-x="' + p[0] + '" aria-pressed="' + (S.rentang === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
+    (urus.length ? '<button class="banner" data-a="belum"><span class="ic">' + ik('bendera') + '</span><b>' + urus.length + ' jadwal belum lengkap</b>' + ik('kanan') + '</button>' : '') +
+    (a.length ? '<div class="rel">' + a.slice(0, 20).map(kBesar).join('') + '</div>'
+      : '<div class="hampa">Tidak ada jadwal ' + ({ minggu: 'tersisa minggu ini', bulan: 'tersisa bulan ini', tim: 'mendatang untuk tim Anda', semua: 'mendatang' })[S.rentang] + '.</div>') +
+    (depan.length ? '<h2 class="sub">Tanggal berikutnya</h2><div class="kisi">' + depan.map(([d, x]) =>
+      '<button class="kartu mini s-' + stKelompok(x) + '" data-a="keHari" data-x="' + d + '"><span class="kepala"><i>' + ik('kal') + '</i><span><h3>' + fTgl(d) + '</h3><small>' + x.length + ' ibadah</small></span></span><span class="kaki">' + hitung(x).lengkap + '/' + x.length + ' lengkap' + ik('kanan') + '</span></button>').join('') + '</div>' : '');
+}
+
+function kBesar(j) {
+  const kru = [...new Set(j.v.slice(3).filter(Boolean))];
+  return '<button class="kartu besar s-' + j.st + '" data-a="detail" data-x="' + j.b + '"><span class="atas"><span class="lingk">' + ik('panggung') + '</span>' +
+    '<span class="tumpuk" aria-hidden="true">' + kru.slice(0, 2).map(n => '<span>' + esc(inisial(n)) + '</span>').join('') + (kru.length > 2 ? '<span>+' + (kru.length - 2) + '</span>' : '') + '</span></span>' +
+    '<small>' + esc(j.gl) + '</small><h3>' + esc(j.ibadah) + '</h3><small>' + esc(j.tim || 'Tim belum ditentukan') + '</small>' +
+    '<span class="bawah"><span><small>Tanggal</small><b>' + fTgl(j.d) + '</b></span>' + cincin(j.pct, '<i>' + ik('serong') + '</i>') + '</span></button>';
+}
+
+const saringGL = a => S.gl ? a.filter(j => j.gl === S.gl) : a;
+const pilGL = () => '<div class="pil"><button data-a="gl" data-x="" aria-pressed="' + !S.gl + '">Semua gereja</button>' +
+  daftarGL().map(g => '<button data-a="gl" data-x="' + esc(g) + '" aria-pressed="' + (S.gl === g) + '">' + esc(pendekGL(g)) + '</button>').join('') + '</div>';
+const kepalaBulan = () => { const p = S.bulan.split('-');
+  return '<div class="barisan"><h2>' + BULAN[p[1] - 1] + ' ' + p[0] + '</h2><button class="bulat kecil" data-a="bulan" data-x="-1" aria-label="Bulan sebelumnya">' + ik('kiriK') + '</button><button class="bulat kecil" data-a="bulan" data-x="1" aria-label="Bulan berikutnya">' + ik('kananK') + '</button></div>'; };
+
+function hJadwal() {
+  const bln = saringGL(R).filter(j => j.d.slice(0, 7) === S.bulan);
+  const per = kelompok(bln, j => j.d), t = hariIni();
+  const p = S.bulan.split('-'), n = new Date(+p[0], +p[1], 0).getDate(), geserAwal = (new Date(+p[0], p[1] - 1, 1).getDay() + 6) % 7;
+  let kal = HARI.slice(1).concat(HARI[0]).map(h => '<span>' + h + '</span>').join('') + '<em></em>'.repeat(geserAwal);
+  for (let i = 1; i <= n; i++) {
+    const d = S.bulan + '-' + ('0' + i).slice(-2), x = per.get(d), kini = d === t ? ' kini' : '';
+    kal += x ? '<button class="num s-' + stKelompok(x) + (d < t ? ' lalu' : '') + kini + '" data-a="hari" data-x="' + d + '" aria-pressed="' + (S.hari === d) + '" aria-label="' + fTgl(d) + ', ' + x.length + ' ibadah">' + i + '</button>'
+      : '<em class="num' + kini + '">' + i + '</em>';
+  }
+  const hr = per.get(S.hari) || [], pc = pctLengkap(hr);
+  return '<header class="top tengah"><button class="bulat" data-a="hariIni" aria-label="Ke jadwal terdekat" title="Ke jadwal terdekat">' + ik('kal') + '</button><h1>Jadwal ibadah</h1>' +
+    (bolehTambah() ? '<button class="bulat aksen" data-a="tambah" aria-label="Tambah jadwal" title="Tambah jadwal">' + ik('tambah') + '</button>' : '<button class="bulat" data-a="cari" aria-label="Cari">' + ik('cari') + '</button>') + '</header>' + pilGL() +
+    '<div class="belah"><div><section class="panel">' + kepalaBulan() + '<div class="kal">' + kal + '</div>' +
+    (hr.length ? '<div class="kartu maju s-' + stKelompok(hr) + '"><span><b>' + fTgl(S.hari) + '</b><small>' + hitung(hr).lengkap + ' dari ' + hr.length + ' ibadah lengkap</small></span>' + cincin(pc, pc + '%', '#8579e8') + '</div>' : '') + '</section>' +
+    (per.size ? '<section class="panel"><div class="barisan"><span class="bulat kecil aksen">' + ik('grafik') + '</span><h2>Kelengkapan per tanggal</h2></div><div class="batang">' +
+      [...per].map(([d, x]) => { const q = pctLengkap(x); return '<button data-a="hari" data-x="' + d + '" aria-pressed="' + (d === S.hari) + '" aria-label="' + fTgl(d) + ', ' + q + '% lengkap"><span class="kolom"><u class="num">' + q + '%</u><s class="arsir" style="height:' + (20 + q * .7) + 'px"></s></span><span class="num">' + HARI[tgl(d).getDay()] + ' ' + tgl(d).getDate() + '</span></button>'; }).join('') + '</div></section>' : '') +
+    '</div><section>' + (hr.length ? '<div class="daftar">' + hr.map(j => kItem(j)).join('') + '</div>' : '<div class="hampa">' + (per.size ? 'Pilih tanggal yang bertanda titik untuk melihat ibadahnya.' : 'Belum ada jadwal di bulan ini.') + '</div>') + '</section></div>';
+}
+
+function kItem(j, tanggal, catatan) {
+  return '<button class="kartu item s-' + j.st + '" data-a="detail" data-x="' + j.b + '"><span class="isi"><small>' + (tanggal && j.d ? fTgl(j.d, j.d.slice(0, 4) !== hariIni().slice(0, 4)) + ' · ' : '') + esc(pendekGL(j.gl)) + '</small><h3>' + esc(j.ibadah) + '</h3><small>' +
+    esc(catatan || (j.tim || 'Tim belum ditentukan') + (j.v[kol('SC')] ? ' · SC ' + j.v[kol('SC')] : '')) + '</small></span>' + cincin(j.pct, j.pct + '%', '#8579e8') + '</button>';
+}
+
+function hSaya() {
+  const t = hariIni(), semua = R.filter(j => j.saya.length), depan = semua.filter(j => j.d >= t), lalu = semua.filter(j => j.d < t).reverse();
+  const kepala = '<header class="top"><h1>Jadwal saya</h1><button class="bulat" data-a="cari" aria-label="Cari">' + ik('cari') + '</button></header>';
+  if (!semua.length) return kepala + '<div class="hampa">Belum ada jadwal atas nama <b style="color:#fff">' + esc(D.user.nama || D.user.email) + '</b>.<br>' +
+    (admin() ? 'Pastikan nama di Profil › Kelola akses sama dengan yang tertulis di jadwal.' : 'Jika nama ini berbeda dengan yang tertulis di jadwal, minta Admin memperbaikinya.') + '</div>';
+  const n = depan[0], sisa = n && Math.round((tgl(n.d) - tgl(t)) / 864e5);
+  const a = S.waktu === 'lalu' ? lalu : depan;
+  return kepala + '<div class="belah"><div>' + (n ? '<button class="kartu utamaSaya" data-a="detail" data-x="' + n.b + '"><span class="barisan"><small style="flex:1">Tugas berikutnya</small><span class="tag" style="background:var(--ungu);color:#fff">' + (sisa === 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : sisa + ' hari lagi') + '</span></span>' +
+      '<h2>' + fTgl(n.d, true) + '</h2><b>' + esc(n.ibadah) + '</b><small>' + esc(n.gl) + (n.tim ? ' · ' + esc(n.tim) : '') + '</small><span class="chip">' + n.saya.map(k => '<span class="tag">' + k + '</span>').join('') + '</span></button><button class="tbl" data-a="tukar" data-x="' + n.b + '" data-n="' + esc(kecil(D.user.nama)) + '" style="margin-bottom:10px">' + ik('tukar') + 'Cari tukar jadwal</button>'
+      : '<div class="hampa" style="margin-bottom:10px">Belum ada tugas mendatang untuk Anda.</div>') +
+    '<div class="pil"><button data-a="waktu" data-x="depan" aria-pressed="' + (S.waktu !== 'lalu') + '">Mendatang (' + depan.length + ')</button><button data-a="waktu" data-x="lalu" aria-pressed="' + (S.waktu === 'lalu') + '">Sudah lewat (' + lalu.length + ')</button></div></div><section>' +
+    (a.length ? [...kelompok(a, j => j.d.slice(0, 7))].map(([b, x], i) => '<h2 class="sub"' + (i ? '' : ' style="margin-top:4px"') + '>' + BULAN[b.slice(5) - 1] + ' ' + b.slice(0, 4) + ' <span>' + x.length + ' jadwal</span></h2><div class="daftar">' +
+      x.map(j => kItem(j, true, j.saya.join(', ') + (j.tim ? ' · ' + j.tim : ''))).join('') + '</div>').join('') : '') + '</section></div>';
+}
+
+function hTim() {
+  const a = saringGL(R).filter(j => j.d.slice(0, 7) === S.bulan), h = hitung(a), k = 2 * Math.PI * 42;
+  let mulai = 0;
+  const busur = Object.keys(h).filter(s => h[s]).map(s => {
+    const pj = h[s] / a.length * k, celah = h[s] === a.length ? 0 : 9;
+    const o = '<circle cx="50" cy="50" r="42" fill="none" stroke="var(--' + { lengkap: 'mint', sebagian: 'peri', kosong: 'pink' }[s] + ')" stroke-width="7" stroke-linecap="round" stroke-dasharray="' + Math.max(pj - celah, .1) + ' ' + k + '" stroke-dashoffset="' + -(mulai + celah / 2) + '"/>';
+    mulai += pj; return o;
+  }).join('');
+  const tim = [...kelompok(a.filter(j => j.tim), j => j.tim)].sort((x, y) => (timSaya(y[0]) - timSaya(x[0])) || x[0].localeCompare(y[0]));
+  return '<header class="top tengah"><h1 style="text-align:left">Tim pelayanan</h1><button class="bulat" data-a="cari" aria-label="Cari">' + ik('cari') + '</button></header>' + pilGL() +
+    '<div class="belah"><section class="panel">' + kepalaBulan() + (a.length ? '<div class="donat"><ul>' + Object.keys(h).map(s => '<li><i class="s-' + s + '"></i>' + STATUS[s] + '<b class="num">' + h[s] + '</b></li>').join('') +
+      '</ul><div class="gbr"><svg viewBox="0 0 100 100" width="100%" style="transform:rotate(-90deg)" aria-hidden="true"><circle cx="50" cy="50" r="32" fill="#38373c"/>' + busur + '</svg><div><strong class="num">' + a.length + '</strong><small class="mute">ibadah</small></div></div></div>' : '<p class="mute" style="margin-top:16px">Belum ada jadwal di bulan ini.</p>') + '</section>' +
+    '<section>' + (timReminder().length ? '<button class="banner" data-a="reminder"><span class="ic">' + ik('lonceng') + '</span><b>Kirim reminder bulanan</b>' + ik('kanan') + '</button>' : '') + (tim.length ? '<h2 class="sub" style="margin-top:4px">Tim bertugas <span>' + tim.length + ' tim</span></h2><div class="kisi">' + tim.map(([n, x]) =>
+      '<button class="kartu mini s-' + stKelompok(x) + '" data-a="timDetail" data-x="' + esc(n) + '"><span class="kepala"><i>' + ik('tim') + '</i><span><h3>' + esc(pendekTim(n)) + '</h3><small>' + (timSaya(n) ? 'Tim saya · ' : '') + x.length + ' jadwal</small></span></span><span class="kaki">Lihat jadwal' + ik('kanan') + '</span></button>').join('') + '</div>' : '') + '</section></div>';
+}
+
+function hOrang() {
+  const u = D.user;
+  return '<header class="top tengah"><h1 style="text-align:left">Profil</h1><button class="bulat" data-a="segar" aria-label="Muat ulang data" title="Muat ulang data">' + ik('segar') + '</button></header><div class="belah"><div>' +
+    '<section class="kartu" style="background:var(--lav);padding:14px;margin-bottom:10px"><span class="ava" style="width:42px;height:42px;font-size:15px;margin-bottom:8px">' + esc(inisial(u.nama || u.email)) + '</span><h2 style="font-size:19px">' + esc(u.nama || u.email) + '</h2><small style="overflow-wrap:anywhere">' + esc(u.email) + '</small><small style="margin-top:4px;color:var(--ink)">' + esc(u.peran) + (u.tim.length ? ' · ' + esc(u.tim.join(', ')) : '') + '</small></section>' +
+    '<button class="tbl" data-a="keluar">' + ik('keluar') + 'Keluar</button>' +
+    (admin() && rusak.length ? '<h2 class="sub">Tanggal perlu diperbaiki <span>' + rusak.length + '</span></h2><div class="daftar">' + rusak.map(j =>
+      '<button class="item gelap" data-a="detail" data-x="' + j.b + '">' + ik('awas') + '<span class="isi"><h3>' + esc(j.ibadah || 'Tanpa nama ibadah') + '</h3><small>Baris ' + j.b + ' · ' + esc(pendekGL(j.gl)) + ' · ' + (j.mentah ? 'tertulis “' + esc(j.mentah) + '”' : 'tanggal kosong') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '') + '</div>' +
+    (admin() ? '<section><h2 class="sub" style="margin-top:8px;align-items:center">Kelola akses <button class="bulat kecil aksen" data-a="userBaru" aria-label="Tambah user">' + ik('tambah') + '</button></h2>' +
+      (users ? '<div class="daftar">' + users.map(x => '<button class="item gelap" data-a="user" data-x="' + esc(x.email) + '"' + (x.aktif ? '' : ' style="opacity:.6"') + '><span class="ava" style="background:' + (x.peran === 'Admin' ? 'var(--ungu)' : 'var(--panel2)') + '">' + esc(inisial(x.nama || x.email)) + '</span><span class="isi"><h3>' + esc(x.nama || x.email) + '</h3><small>' + esc(x.email) + '</small><small>' + (x.peran || 'Peran belum diatur') + (x.aktif ? '' : ' · Nonaktif') + (x.tim.length ? ' · ' + esc(x.tim.join(', ')) : '') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<p class="mute">Memuat daftar user…</p>') + '</section>' : '') + '</div>';
+}
+
+/* ---------- lembar bawah ---------- */
+let asal = null;
+function lembar(html, fokus) {
+  if (!$('.lembar')) asal = document.activeElement;
+  $('#lapis').innerHTML = '<div class="tirai" data-a="tirai"><div class="lembar" role="dialog" aria-modal="true" tabindex="-1">' + html + '</div></div>';
+  document.body.style.overflow = 'hidden';
+  ($(fokus || '.lembar')).focus();
+}
+function tutupLembar() {
+  $('#lapis').innerHTML = ''; document.body.style.overflow = '';
+  if (asal && asal.isConnected) asal.focus();
+  asal = null;
+}
+const judulL = (h, k) => '<div class="judul"><div><h2>' + h + '</h2>' + (k ? '<p class="mute">' + k + '</p>' : '') + '</div><button class="bulat kecil" data-a="tutup" aria-label="Tutup">' + ik('tutup') + '</button></div>';
+const cariBaris = b => D.jadwal.find(j => j.b === +b);
+
+function lDetail(b) {
+  const j = cariBaris(b); if (!j) return;
+  const depan = j.d && j.d >= hariIni();
+  lembar(judulL(esc(j.ibadah), (j.d ? fTgl(j.d, true) : 'Tanggal tidak valid') + ' · ' + esc(j.gl)) +
+    '<span class="tag s-' + j.st + '">' + STATUS[j.st] + '</span> <span class="tag" style="background:var(--panel2);color:#fff">' + esc(j.tim || 'Tim belum ditentukan') + '</span>' +
+    '<div class="posisi">' + D.kolom.slice(4).map((k, i) => {
+      const n = j.v[i + 3];
+      if (!n && /^(Runner|Fieldman 3)/.test(k)) return '';
+      const x = teksBentrok(bentrok(n, j.d, j.b));
+      const bisa = n && depan && bolehUbah(j) && j.org.some(o => o.k === k);
+      return '<div' + (n ? '' : ' class="nihil"') + '>' + (bisa ? '' : '<span class="ava" aria-hidden="true">' + (n ? esc(inisial(n)) : '–') + '</span>') + '<span><small>' + k + '</small><b>' + (n ? esc(n) : 'Belum diisi') + '</b>' + (x ? '<small class="bentrok">' + esc(x) + '</small>' : '') + '</span>' +
+        (bisa ? '<button class="tk" data-a="tukar" data-x="' + j.b + '" data-n="' + esc(j.org.find(o => o.k === k).n) + '" aria-label="Cari tukar untuk ' + esc(n) + '" title="Cari tukar">' + ik('tukar') + '</button>' : '') + '</div>';
+    }).join('') + '</div>' +
+    (depan && j.saya.length ? '<button class="tbl" data-a="tukar" data-x="' + j.b + '" data-n="' + esc(kecil(D.user.nama)) + '" style="margin-bottom:8px">' + ik('tukar') + 'Cari tukar jadwal saya</button>' : '') +
+    (bolehUbah(j) ? '<button class="tbl utama" data-a="ubah" data-x="' + j.b + '">' + ik('pena') + (j.st === 'kosong' ? 'Isi jadwal' : 'Ubah jadwal') + '</button>' : ''));
+}
+
+function lDaftar(judul, ket, a, tambahan) {
+  lembar(judulL(judul, ket) + (a.length ? '<div class="daftar">' + a.slice(0, 80).map(j => kItem(j, true)).join('') + '</div>' + (a.length > 80 ? '<p class="mute" style="margin-top:12px">Menampilkan 80 dari ' + a.length + ' jadwal.</p>' : '') : '<div class="hampa">Tidak ada jadwal.</div>') + (tambahan || ''));
+}
+
+function lCari() {
+  lembar(judulL('Cari') + '<input id="q" type="search" placeholder="Nama pelayan, ibadah, gereja, atau tim" aria-label="Kata kunci" autocomplete="off"><div id="hasil" style="margin-top:14px"></div>', '#q');
+  $('#q').addEventListener('input', () => {
+    const q = kecil($('#q').value), t = hariIni();
+    if (q.length < 2) { $('#hasil').innerHTML = ''; return; }
+    const c = [];
+    R.forEach(j => {
+      const pos = D.kolom.slice(4).filter((k, i) => kecil(j.v[i + 3]).includes(q));
+      if (pos.length || kecil(j.v.slice(0, 3).join(' ')).includes(q)) c.push([j, pos]);
+    });
+    const depan = c.filter(x => x[0].d >= t), lalu = c.filter(x => x[0].d < t).reverse();
+    const tulis = (n, a) => a.length ? '<h2 class="sub">' + n + ' <span>' + a.length + '</span></h2><div class="daftar">' + a.slice(0, 40).map(([j, pos]) => kItem(j, true, pos.length ? pos.map(k => k + ': ' + j.v[kol(k)]).join(', ') : '')).join('') + '</div>' : '';
+    $('#hasil').innerHTML = tulis('Mendatang', depan) + tulis('Sudah lewat', lalu) || '<div class="hampa">Tidak ditemukan. Coba sebagian nama saja.</div>';
+  });
+}
+
+/* ---------- tukar jadwal ---------- */
+let T = null; // { j, n, tab, semua, q, opsi }
+const nama = n => D.tampil.get(n) || n;
+/** Kelompok tukar di jadwal ini: SD hanya dengan SD, Service Coordinator sesama SC, Member sesama Member. */
+const golongan = (n, pos) => pos.includes('SD') ? 'Service Director' : D.status.get(n) || 'Member';
+/** Status tiap orang: dari Database Member; yang belum terdaftar disimpulkan dari posisi yang paling sering dipegang. */
+function hitungStatus() {
+  const h = new Map();
+  D.jadwal.forEach(j => new Set(j.org.map(o => o.n)).forEach(n => {
+    const p = posisiDi(j, n); if (p.includes('SD')) return;
+    const c = h.get(n) || [0, 0]; c[p.includes('SC') ? 0 : 1]++; h.set(n, c);
+  }));
+  D.status = new Map([...h].map(([n, c]) => [n, c[0] >= c[1] ? 'Service Coordinator' : 'Member']));
+  D.member.forEach(m => { if (m.p === 'Service Coordinator' || m.p === 'Member') D.status.set(kecil(m.n), m.p); });
+}
+const dasar = k => k.split(' ')[0]; // Stage, Fieldman, Runner, ...
+const rumpun = t => (/\b(umum|aog|kidz)\b/i.exec(t || '') || [''])[0].toLowerCase(); // jenis tim
+const pada = d => R.filter(j => j.d === d);
+
+/** Tugas lain orang ini di tanggal d (selain baris yang sedang ditukar). */
+const sibuk = (n, d, kecuali) => pada(d).some(j => !kecuali.includes(j.b) && j.org.some(o => o.n === n));
+
+/** Hal yang tidak pasti bentrok tetapi perlu ditanyakan. */
+function catatanCek(n, d, kecuali) {
+  const h = [], a = n.split(' ');
+  const lain = pada(d).filter(j => !kecuali.includes(j.b));
+  const t = D.timDB.get(n), tj = t && lain.find(j => kecil(j.tim) === kecil(t));
+  if (tj) h.push(pendekTim(t) + ' juga bertugas ' + fTgl(d) + ' (' + tj.ibadah + ')');
+  const mirip = new Set(lain.flatMap(j => j.org.map(o => o.n)).filter(m => { const b = m.split(' '); return m !== n && (a.every(w => b.includes(w)) || b.every(w => a.includes(w))); }));
+  if (mirip.size) h.push('Nama mirip “' + [...mirip].map(nama).join('”, “') + '” bertugas ' + fTgl(d) + ', pastikan bukan orang yang sama');
+  return h;
+}
+
+/** Member yang akan memegang posisi SC perlu dipastikan dulu. */
+const cekSC = (n, pos) => pos.includes('SC') && golongan(n, pos) === 'Member' ? [nama(n) + ' akan bertugas sebagai SC'] : [];
+
+/** Orang dengan status sama yang bisa bertukar tanpa bentrok di kedua tanggal. */
+function calonTukar(j, n) {
+  const posku = posisiDi(j, n), jn = golongan(n, posku), per = new Map();
+  R.filter(x => x.d >= hariIni() && x.b !== j.b && (T.semua || x.gl === j.gl) && !posisiDi(x, n).length).forEach(x => {
+    const ku = [j.b, x.b];
+    if (sibuk(n, x.d, ku)) return;                       // saya sudah ada tugas di tanggal dia
+    [...new Set(x.org.map(o => o.n))].forEach(m => {
+      const pos = posisiDi(x, m);
+      if (golongan(m, pos) !== jn || posisiDi(j, m).length || sibuk(m, j.d, ku)) return; // dia sudah ada tugas di tanggal saya
+      const cek = catatanCek(m, j.d, ku).concat(catatanCek(n, x.d, ku), cekSC(m, posku), cekSC(n, pos));
+      if (!per.has(m)) per.set(m, []);
+      per.get(m).push({ j: x, pos: pos, cek: cek, sama: pos.some(k => posku.some(p => dasar(p) === dasar(k))), serumpun: rumpun(x.tim) === rumpun(j.tim) });
+    });
+  });
+  const nilai = o => (o.cek.length ? 4 : 0) + (o.serumpun ? 0 : 2) + (o.sama ? 0 : 1);
+  return [...per].map(([m, o]) => ({ n: m, o: o.sort((a, b) => nilai(a) - nilai(b) || (a.j.d < b.j.d ? -1 : 1)) }))
+    .sort((a, b) => nilai(a.o[0]) - nilai(b.o[0]) || (a.o[0].j.d < b.o[0].j.d ? -1 : a.o[0].j.d > b.o[0].j.d ? 1 : nama(a.n).localeCompare(nama(b.n))));
+}
+
+/** Orang yang kosong di tanggal ini dan biasa memegang jenis posisi yang sama. */
+function calonGanti(j, n) {
+  const posku = posisiDi(j, n), jn = golongan(n, posku), bln = j.d.slice(0, 7), timku = D.timDB.get(n) || j.tim, calon = new Set();
+  D.member.forEach(m => { if ((T.semua || m.g === j.gl) && m.p === jn) calon.add(kecil(m.n)); });
+  R.forEach(x => { if (T.semua || x.gl === j.gl) x.org.forEach(o => { if (golongan(o.n, posisiDi(x, o.n)) === jn) calon.add(o.n); }); });
+  const beban = new Map(), dekat = new Map(), timAkhir = new Map();
+  R.forEach(x => new Set(x.org.map(o => o.n)).forEach(m => {
+    if (x.tim) timAkhir.set(m, x.tim);
+    if (x.d.slice(0, 7) === bln) beban.set(m, (beban.get(m) || 0) + 1);
+    if (x.d >= hariIni() && !dekat.has(m)) dekat.set(m, x);
+  }));
+  return [...calon].filter(m => m !== n && !sibuk(m, j.d, []))
+    .map(m => ({ n: m, cek: catatanCek(m, j.d, [j.b]).concat(cekSC(m, posku)), beban: beban.get(m) || 0, dekat: dekat.get(m), setim: kecil(D.timDB.get(m) || '') === kecil(timku), serumpun: rumpun(D.timDB.get(m) || timAkhir.get(m)) === rumpun(j.tim) }))
+    .sort((a, b) => (a.cek.length > 0) - (b.cek.length > 0) || b.setim - a.setim || b.serumpun - a.serumpun || a.beban - b.beban || nama(a.n).localeCompare(nama(b.n)));
+}
+
+function lTukar(b, n) {
+  const j = cariBaris(b); if (!j) return;
+  if (!T || T.j.b !== j.b || T.n !== n) T = { j: j, n: n, tab: 'tukar', semua: false, q: '' };
+  T.j = j;
+  T.tukar = calonTukar(j, n); T.ganti = calonGanti(j, n);
+  lembar(judulL('Tukar jadwal', esc(nama(n)) + ' · ' + golongan(n, posisiDi(j, n))) +
+    '<div class="kartu asalT"><b>' + fTgl(j.d, true) + '</b><small>' + esc(j.ibadah) + ' · ' + esc(j.gl) + '</small><small>' + esc(posisiDi(j, n).join(', ')) + '</small></div>' +
+    '<div class="pil pilT"><button data-a="tabT" data-x="tukar" aria-pressed="' + (T.tab === 'tukar') + '">Bisa tukar (' + T.tukar.length + ')</button><button data-a="tabT" data-x="ganti" aria-pressed="' + (T.tab === 'ganti') + '">Pengganti (' + T.ganti.length + ')</button><button data-a="semuaT" aria-pressed="' + T.semua + '">Semua gereja</button></div>' +
+    '<p class="mute ketT">Sesama ' + golongan(n, posisiDi(j, n)) + '. ' + (T.tab === 'tukar' ? 'Kosong di tanggal ini, dan ' + (n === kecil(D.user.nama) ? 'Anda' : esc(nama(n))) + ' kosong di tanggal mereka. Pilih tanggal untuk menukar.' : 'Kosong di tanggal ini. Diurutkan dari tim yang sama, lalu yang jadwalnya paling sedikit.') + '</p>' +
+    '<input id="qT" type="search" placeholder="Saring nama atau tim" aria-label="Saring nama atau tim" autocomplete="off" value="' + esc(T.q) + '"><div id="hT"></div>');
+  isiTukar();
+}
+function isiTukar() {
+  const q = kecil(T.q), a = (T.tab === 'tukar' ? T.tukar : T.ganti).filter(c => !q || c.n.includes(q) || kecil(D.timDB.get(c.n) || '').includes(q));
+  const awas = c => c.length ? '<small class="bentrok">Cek dulu: ' + esc(c.join('. ')) + '</small>' : '';
+  $('#hT').innerHTML = (a.slice(0, 40).map((c, i) => {
+    const t = D.timDB.get(c.n);
+    const kepala = '<span class="ava" aria-hidden="true">' + esc(inisial(nama(c.n))) + '</span><span class="isi"><h3>' + esc(nama(c.n)) + '</h3><small>';
+    if (T.tab === 'ganti') return '<button class="item gelap calon" data-a="pilihT" data-n="' + esc(c.n) + '">' + kepala + (t ? esc(pendekTim(t)) + ' · ' : '') + (c.beban ? c.beban + ' jadwal' : 'belum ada jadwal') + ' di ' + BULAN[T.j.d.slice(5, 7) - 1] + (c.dekat ? '<br>Terdekat: ' + fTgl(c.dekat.d) : '') + '</small>' + awas(c.cek) + '</span>' + ik('kananK') + '</button>';
+    return '<div class="gelap calon tk2"><span class="barisan">' + kepala + esc(t ? pendekTim(t) : pendekGL(c.o[0].j.gl)) + '</small></span></span><div class="opsiT">' + c.o.map(o =>
+      '<button data-a="pilihT" data-n="' + esc(c.n) + '" data-x="' + o.j.b + '"><span><b>' + fTgl(o.j.d) + '</b><small>' + esc(o.j.ibadah) + (T.semua ? ' · ' + esc(pendekGL(o.j.gl)) : '') + ' · ' + esc(o.pos.join(', ')) + '</small>' + awas(o.cek) + '</span>' + ik('kananK') + '</button>').join('') + '</div></div>';
+  }).join('') || '<div class="hampa">' + (q ? 'Nama tidak ditemukan.' : 'Tidak ada yang cocok' + (T.semua ? '' : ' di ' + esc(T.j.gl) + '. Coba aktifkan “Semua gereja”') + '.') + '</div>') +
+    (a.length > 40 ? '<p class="mute ketT">Menampilkan 40 dari ' + a.length + '. Ketik nama untuk menyaring.</p>' : '');
+}
+
+const panggilan = n => { const x = nama(n).split(' ')[0]; return x[0].toUpperCase() + x.slice(1).toLowerCase(); };
+function lPilih(m, b) {
+  const j = T.j, x = b ? cariBaris(b) : null, saya = T.n === kecil(D.user.nama), pos = posisiDi(j, T.n).join(', ');
+  const satu = (y, p) => fTgl(y.d, true) + ', ' + y.ibadah + ' (' + y.gl + ') sebagai ' + p;
+  const posX = x ? posisiDi(x, m).join(', ') : '';
+  const cek = (x ? catatanCek(m, j.d, [j.b, x.b]).concat(catatanCek(T.n, x.d, [j.b, x.b]), cekSC(T.n, posisiDi(x, m))) : catatanCek(m, j.d, [j.b])).concat(cekSC(m, posisiDi(j, T.n)));
+  T.pesan = saya
+    ? 'Halo ' + panggilan(m) + ', saya terjadwal pelayanan ' + satu(j, pos) + ', tapi berhalangan di tanggal itu.\n\n' +
+      (x ? 'Apakah bisa tukar dengan jadwal kamu ' + satu(x, posX) + '? Dari jadwal yang ada, kita berdua tidak bentrok di kedua tanggal itu.' : 'Apakah kamu bisa menggantikan saya? Dari jadwal yang ada, kamu belum terjadwal di tanggal itu.') + '\n\nKalau belum bisa tidak apa-apa, kabari saja ya. Terima kasih!'
+    : 'Halo ' + panggilan(m) + ', ' + nama(T.n) + ' terjadwal pelayanan ' + satu(j, pos) + ' dan membutuhkan ' + (x ? 'tukar jadwal' : 'pengganti') + '.\n\n' +
+      (x ? 'Apakah kamu bisa bertukar dengan jadwal kamu ' + satu(x, posX) + '?' : 'Apakah kamu bisa menggantikan di tanggal itu?') + '\n\nKalau belum bisa tidak apa-apa, kabari saja ya. Terima kasih!';
+  const baris = (y, dari, ke, p) => '<div class="kartu asalT"><b>' + fTgl(y.d, true) + '</b><small>' + esc(y.ibadah) + ' · ' + esc(y.gl) + '</small><small>' + esc(p) + '</small><span class="ganti">' + esc(nama(dari)) + ik('kanan') + '<b>' + esc(nama(ke)) + '</b></span></div>';
+  lembar(judulL(x ? 'Tukar dengan ' + esc(nama(m)) : 'Digantikan ' + esc(nama(m)), 'Jadwal belum berubah. Setelah sepakat, ganti namanya lewat Ubah jadwal.') +
+    baris(j, T.n, m, pos) + (x ? baris(x, m, T.n, posX) : '') +
+    (cek.length ? '<div class="salah">Cek dulu: ' + esc(cek.join('. ')) + '.</div>' : '') +
+    '<h2 class="sub">Pesan permintaan</h2><p class="pesanT">' + esc(T.pesan) + '</p>' +
+    '<a class="tbl utama" target="_blank" rel="noopener" href="' + esc(waUrl(T.pesan, m)) + '">Kirim lewat WhatsApp</a><p class="mute ketT">' + ketWa(m) + '</p><div class="aksi" style="margin-top:8px"><button class="tbl" data-a="tukar" data-x="' + j.b + '" data-n="' + esc(T.n) + '">' + ik('kiriK') + 'Kembali</button><button class="tbl" data-a="salin">' + ik('salin') + 'Salin pesan</button></div>');
+}
+async function salin(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
+  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0';
+  ($('.lembar') || document.body).append(a); a.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  a.remove(); return ok;
+}
+
+/* ---------- reminder bulanan ---------- */
+const TPL_BAWAAN = 'Shalom {nama}!\n\nBerikut jadwal pelayanan kamu di bulan {bulan}:\n\n{jadwal}\n\nMohon balas pesan ini untuk konfirmasi. Kalau ada tanggal yang berhalangan, kabari secepatnya supaya bisa dicarikan pengganti.\n\nTerima kasih, Tuhan Yesus memberkati!';
+const lokal = {
+  baca: (k, d) => { try { return localStorage.getItem(k) || d; } catch (e) { return d; } },
+  tulis: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} }
+};
+let tpl = lokal.baca('jp_tpl', TPL_BAWAAN);
+let dikirim = {}; try { dikirim = JSON.parse(lokal.baca('jp_kirim', '{}')); } catch (e) {}
+let M = null; // { bulan, tim, orang }
+const HARIP = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const fPanjang = s => { const d = tgl(s); return HARIP[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
+const namaBulan = b => BULAN[b.slice(5) - 1] + ' ' + b.slice(0, 4);
+const rapi = n => { const x = nama(n); return x === x.toUpperCase() || x === x.toLowerCase() ? x.toLowerCase().replace(/(^|[\s.])\p{L}/gu, c => c.toUpperCase()) : x; };
+const timReminder = () => admin() ? daftarTim() : unik(D.user.tim);
+const waUrl = (t, n) => 'https://wa.me/' + (D.hp.get(n) || '') + '?text=' + encodeURIComponent(t);
+const ketWa = n => D.hp.get(n) ? 'Chat langsung terbuka ke +' + D.hp.get(n) + '.' : 'Nomor HP belum tersedia, jadi pilih kontaknya di WhatsApp.';
+
+function pesanOrang(o) {
+  const banyak = o.j.length > 1;
+  const jad = o.j.map((j, i) => (banyak ? (i + 1) + '. ' : '') + '*' + fPanjang(j.d) + '*\n' + j.ibadah + ' - ' + j.gl + '\n' + (j.tim ? j.tim + '\n' : '') + 'Posisi: ' + posisiDi(j, o.n).join(', ')).join('\n\n');
+  // Fungsi pengganti dipakai agar tanda $ di isi tidak ditafsirkan.
+  return tpl.replace(/\{(nama|bulan|jadwal)\}/g, (x, k) => ({ nama: rapi(o.n), bulan: namaBulan(M.bulan), jadwal: jad })[k]);
+}
+function pesanGrup() {
+  return '*Jadwal ' + M.tim + ' - ' + namaBulan(M.bulan) + '*\n\n' + M.baris.map(j => '*' + fPanjang(j.d) + '*\n' + j.ibadah + ' - ' + j.gl + '\n' +
+    (D.kolom.slice(4).filter(k => j.v[kol(k)]).map(k => k + ': ' + j.v[kol(k)]).join('\n') || 'Pelayan belum diisi')).join('\n\n') + '\n\nMohon dicek jadwal masing-masing. Kalau ada yang berhalangan, kabari secepatnya ya. Terima kasih!';
+}
+const kunciKirim = n => M.bulan + '|' + n;
+
+function lReminder(tim) {
+  const t = hariIni(), daftar = timReminder();
+  if (!M) { // mulai tanggal 20, yang dibuka adalah bulan berikutnya
+    const d = tgl(t), b = iso(new Date(d.getFullYear(), d.getMonth() + (d.getDate() >= 20 ? 1 : 0), 1)).slice(0, 7);
+    M = { bulan: b, tim: daftar.find(timSaya) || daftar[0] };
+  }
+  if (tim) M.tim = daftar.find(x => kecil(x) === kecil(tim)) || M.tim;
+  const depan = R.filter(j => j.d.slice(0, 7) === M.bulan && j.d >= t);
+  M.baris = depan.filter(j => kecil(j.tim) === kecil(M.tim));
+  const semua = new Set(anggota(M.tim).map(m => kecil(m.n)));
+  M.baris.forEach(j => j.org.forEach(o => { if (o.k !== 'SD') semua.add(o.n); }));
+  M.orang = [...semua].map(n => ({ n: n, j: depan.filter(j => posisiDi(j, n).length) }));
+  const ada = M.orang.filter(o => o.j.length), tanpa = M.orang.filter(o => !o.j.length), kosong = M.baris.filter(j => j.st !== 'lengkap');
+  lembar(judulL('Reminder bulanan', 'Ketuk ikon chat untuk mengirim, atau nama untuk melihat pesannya.') +
+    '<div class="barisan" style="margin-bottom:8px"><h2>' + namaBulan(M.bulan) + '</h2><button class="bulat kecil" data-a="bulanR" data-x="-1" aria-label="Bulan sebelumnya"' + (M.bulan <= t.slice(0, 7) ? ' disabled' : '') + '>' + ik('kiriK') + '</button><button class="bulat kecil" data-a="bulanR" data-x="1" aria-label="Bulan berikutnya">' + ik('kananK') + '</button></div>' +
+    '<select id="timR" aria-label="Tim">' + opsi(daftar, M.tim) + '</select>' +
+    (kosong.length ? '<div class="salah" style="margin:8px 0 0">' + kosong.length + ' jadwal tim ini belum lengkap: ' + kosong.map(j => fTgl(j.d) + ' (' + esc(j.ibadah) + ')').join(', ') + '. Lengkapi dulu supaya semua anggota mendapat reminder.</div>' : '') +
+    (M.baris.length ? '<button class="banner" data-a="grupR" style="margin:8px 0 0"><span class="ic">' + ik('tim') + '</span><b>Pesan untuk grup tim</b>' + ik('kanan') + '</button>' : '') +
+    '<h2 class="sub">Per anggota <span>' + (ada.length ? ada.filter(o => dikirim[kunciKirim(o.n)]).length + ' dari ' + ada.length + ' sudah dibuka' : '') + '</span></h2>' +
+    (ada.length ? '<div class="daftar">' + ada.map(o => { const ya = dikirim[kunciKirim(o.n)];
+      return '<div class="item gelap orangR"><button class="bukaR" data-a="orangR" data-n="' + esc(o.n) + '"><span class="ava" style="background:' + (ya ? 'var(--mint)' : 'var(--peri)') + ';color:var(--ink)">' + (ya ? ik('centang') : esc(inisial(nama(o.n)))) + '</span><span class="isi"><h3>' + esc(nama(o.n)) + '</h3>' +
+        o.j.map(j => '<small>' + fTgl(j.d) + ' · ' + esc(j.ibadah) + ' · ' + esc(posisiDi(j, o.n).join(', ')) + '</small>').join('') + (D.hp.get(o.n) ? '' : '<small class="bentrok">Belum ada nomor HP</small>') + '</span></button><a class="bulat kecil kirimR' + (D.hp.get(o.n) ? ' aksen' : '') + '" target="_blank" rel="noopener" data-a="tandai" data-n="' + esc(o.n) + '" href="' + esc(waUrl(pesanOrang(o), o.n)) + '" aria-label="Kirim WhatsApp ke ' + esc(nama(o.n)) + '" title="Kirim WhatsApp">' + ik('pesan') + '</a></div>'; }).join('') + '</div>' : '<div class="hampa">Belum ada anggota tim ini yang terjadwal.</div>') +
+    (tanpa.length ? '<p class="mute ketT" style="margin-top:10px">Tidak terjadwal: ' + esc(tanpa.map(o => rapi(o.n)).join(', ')) + '</p>' : '') +
+    '<button class="tbl" data-a="ubahTpl" style="margin-top:10px">' + ik('pena') + 'Ubah template pesan</button>');
+}
+function lPesan(judul, ket, pesan, n) {
+  T = { j: { b: 0 }, n: '', pesan: pesan };
+  lembar(judulL(judul, ket) + '<p class="pesanT">' + esc(pesan) + '</p><a class="tbl utama" target="_blank" rel="noopener" data-a="tandai" data-n="' + esc(n || '') + '" href="' + esc(waUrl(pesan, n)) + '">Kirim lewat WhatsApp</a><p class="mute ketT">' + (n ? ketWa(n) : 'Pilih grup tim di WhatsApp.') + '</p>' +
+    '<div class="aksi" style="margin-top:8px"><button class="tbl" data-a="reminder">' + ik('kiriK') + 'Kembali</button><button class="tbl" data-a="salin" data-n="' + esc(n || '') + '">' + ik('salin') + 'Salin pesan</button></div>');
+}
+function tandai(n) { if (!n) return; dikirim[kunciKirim(n)] = 1; lokal.tulis('jp_kirim', JSON.stringify(dikirim)); }
+function lTemplate() {
+  lembar(judulL('Template pesan', 'Berlaku untuk semua anggota. Tersimpan di browser ini.') + '<div id="galat"></div><textarea id="tpl" rows="12" aria-label="Isi template">' + esc(tpl) + '</textarea>' +
+    '<p class="mute ketT">Diisi otomatis: <b>{nama}</b> nama anggota, <b>{bulan}</b> bulan, <b>{jadwal}</b> daftar jadwalnya. Teks di antara *bintang* menjadi tebal di WhatsApp.</p>' +
+    '<button class="tbl utama" data-a="simpanTpl">Simpan template</button><div class="aksi" style="margin-top:8px"><button class="tbl" data-a="reminder">' + ik('kiriK') + 'Kembali</button><button class="tbl" data-a="bawaanTpl">Pakai bawaan</button></div>', '#tpl');
+}
+
+/* ---------- form jadwal ---------- */
+const opsi = (a, pilih) => a.map(x => '<option' + (x === pilih ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+const dl = (id, a) => '<datalist id="' + id + '">' + a.map(x => '<option value="' + esc(x) + '"></option>').join('') + '</datalist>';
+
+function lForm(b) {
+  const j = b ? cariBaris(b) : null, v = j ? j.v : D.kolom.slice(1).map(() => '');
+  const d = j ? j.d : (S.hari >= hariIni() ? S.hari : hariIni());
+  const gl = v[0] || (j ? '' : S.gl);
+  const timOps = admin() ? null : unik(D.user.tim);
+  const glOps = daftarGL(); if (gl && !glOps.includes(gl)) glOps.push(gl);
+  const inTim = timOps
+    ? '<select name="k3" required>' + (timOps.length > 1 && !j ? '<option value="">Pilih tim</option>' : '') + opsi(timOps, timOps.find(t => kecil(t) === kecil(v[2]))) + '</select>'
+    : '<input name="k3" list="dlTim" value="' + esc(v[2]) + '" autocomplete="off" placeholder="Pilih atau ketik tim">' + dl('dlTim', daftarTim());
+  lembar(judulL(j ? 'Ubah jadwal' : 'Tambah jadwal', j ? esc(j.ibadah) + ' · ' + esc(j.gl) : '') +
+    '<form id="fJadwal" data-b="' + (j ? j.b : '') + '" data-h="' + (j ? j.h : '') + '" autocomplete="off"><div id="galat"></div>' +
+    '<div class="dua"><label><span>Tanggal</span><input type="date" name="k0" required value="' + d + '"></label>' +
+    '<label><span>Gereja lokal</span><select name="k1" required><option value="">Pilih gereja</option>' + opsi(glOps, gl) + '</select></label></div>' +
+    '<label><span>Ibadah</span><input name="k2" list="dlIbadah" required value="' + esc(v[1]) + '" placeholder="Pilih atau ketik ibadah"></label>' + dl('dlIbadah', unik(D.jadwal.map(x => x.ibadah))) +
+    '<label><span>Tim</span>' + inTim + '</label><h2 class="sub">Pelayan</h2><div class="dua">' +
+    D.kolom.slice(4).map((k, i) => '<label><span>' + k + '</span><input name="k' + (i + 4) + '" list="' + (k === 'SD' ? 'dlSD' : k === 'SC' ? 'dlSC' : 'dlNama') + '" value="' + esc(v[i + 3]) + '" maxlength="150" data-nama placeholder="Ketik nama"><small class="bentrok"></small></label>').join('') + '</div>' +
+    '<datalist id="dlSD"></datalist><datalist id="dlSC"></datalist><datalist id="dlNama"></datalist>' +
+    '<button class="tbl utama" type="submit">Simpan</button>' + (j && admin() ? '<button class="tbl bahaya" type="button" data-a="hapus" style="margin-top:10px">Hapus jadwal</button>' : '') + '</form>');
+  isiSaran();
+  cekForm();
+}
+function isiSaran() {
+  const f = $('#fJadwal');
+  [['dlSD', 'SD'], ['dlSC', 'SC'], ['dlNama', '']].forEach(([id, p]) => {
+    $('#' + id).innerHTML = saranNama(p, f.k3.value, f.k1.value).map(([n, k]) => '<option value="' + esc(n) + '">' + esc(k) + '</option>').join('');
+  });
+}
+function cekForm() {
+  const f = $('#fJadwal'); if (!f) return;
+  f.querySelectorAll('[data-nama]').forEach(i => { i.nextElementSibling.textContent = teksBentrok(bentrok(i.value, f.k0.value, +f.dataset.b)); });
+}
+const galatForm = m => { $('#galat').innerHTML = '<div class="salah" role="alert">' + esc(m) + '</div>'; $('.lembar').scrollTop = 0; };
+
+async function kirim(f, sibuk, kerja) {
+  const t = $('[type=submit]', f), lama = t.textContent, semua = f.querySelectorAll('button');
+  t.textContent = sibuk; semua.forEach(x => x.disabled = true);
+  try { await kerja(); }
+  catch (e) {
+    if (e.kode === 'LOGIN') return;
+    if (e.kode === 'KONFLIK') { tutupLembar(); kabar(e.message); return muat(true); }
+    if (f.isConnected) { t.textContent = lama; semua.forEach(x => x.disabled = false); galatForm(e.message); }
+  }
+}
+function pasang(j) {
+  D.jadwal = D.jadwal.filter(x => x.b !== j.b).concat(j); olah();
+  if (j.d) { S.hari = j.d; S.bulan = j.d.slice(0, 7); }
+  gambar();
+}
+
+/* ---------- form user ---------- */
+function lUser(email) {
+  const u = email ? users.find(x => x.email === email) : null;
+  const punya = u ? u.tim : [], peran = u ? u.peran : 'Service Director';
+  lembar(judulL(u ? 'Ubah akses' : 'Tambah user', u ? '' : 'User langsung bisa masuk dengan Gmail ini.') + '<form id="fUser" data-baru="' + (u ? '' : 1) + '"><div id="galat"></div>' +
+    '<label><span>Email Google</span><input name="email" type="email" required value="' + esc(u ? u.email : '') + '"' + (u ? ' readonly' : '') + ' placeholder="nama@gmail.com"></label>' +
+    '<label><span>Nama</span><input name="nama" required maxlength="100" value="' + esc(u ? u.nama : '') + '"></label>' +
+    '<div class="dua"><label><span>Peran</span><select name="peran">' + opsi(['Service Director', 'Admin'], peran) + '</select></label>' +
+    '<label><span>Status</span><select name="aktif">' + opsi(['Aktif', 'Nonaktif'], !u || u.aktif ? 'Aktif' : 'Nonaktif') + '</select></label></div>' +
+    '<label style="margin-bottom:8px"><span>Tim yang boleh diisi</span><input type="search" id="saringTim" placeholder="Saring tim"></label><div class="centang">' +
+    unik(daftarTim().concat(punya)).map(t => '<label data-t="' + esc(kecil(t)) + '"><input type="checkbox" name="tim" value="' + esc(t) + '"' + (punya.some(p => kecil(p) === kecil(t)) ? ' checked' : '') + '><b>' + esc(t) + '</b></label>').join('') +
+    '</div><p class="mute" style="margin:10px 6px 0">Admin dapat mengisi semua tim, jadi pilihan ini opsional untuk Admin.</p><div class="aksi"><button class="tbl utama" type="submit">Simpan</button></div></form>', u ? '[name=nama]' : '[name=email]');
+}
+
+/* ---------- interaksi ---------- */
+let tKabar;
+function kabar(m) { $('#kabar').innerHTML = '<div class="toast">' + esc(m) + '</div>'; clearTimeout(tKabar); tKabar = setTimeout(() => $('#kabar').innerHTML = '', 4500); }
+const pindah = h => { S.hal = h; gambar(); scrollTo(0, 0); };
+
+const AKSI = {
+  hal: x => pindah(x),
+  rentang: x => { S.rentang = x; gambar(); },
+  tukar: (x, el) => { if (T && T.j.b !== +x) T = null; lTukar(x, el.dataset.n); },
+  tabT: x => { T.tab = x; lTukar(T.j.b, T.n); },
+  semuaT: () => { T.semua = !T.semua; lTukar(T.j.b, T.n); },
+  pilihT: (x, el) => lPilih(el.dataset.n, x),
+  reminder: x => lReminder(x),
+  bulanR: x => { const p = M.bulan.split('-'); M.bulan = iso(new Date(+p[0], p[1] - 1 + +x, 1)).slice(0, 7); lReminder(); },
+  grupR: () => lPesan('Pesan grup', esc(M.tim) + ' · ' + namaBulan(M.bulan), pesanGrup()),
+  orangR: (x, el) => { const o = M.orang.find(q => q.n === el.dataset.n); lPesan(esc(nama(o.n)), namaBulan(M.bulan) + ' · ' + o.j.length + ' jadwal', pesanOrang(o), o.n); },
+  tandai: (x, el) => { tandai(el.dataset.n); if (el.matches('.kirimR')) setTimeout(() => { if ($('#timR')) { const y = $('.lembar').scrollTop; lReminder(); $('.lembar').scrollTop = y; } }, 300); },
+  ubahTpl: () => lTemplate(),
+  simpanTpl: () => { const v = $('#tpl').value.trim(); if (!v.includes('{jadwal}')) return galatForm('Template harus memuat {jadwal}, tempat daftar jadwal anggota.'); tpl = v; lokal.tulis('jp_tpl', v === TPL_BAWAAN ? '' : v); lReminder(); kabar('Template tersimpan.'); },
+  bawaanTpl: () => { $('#tpl').value = TPL_BAWAAN; },
+  salin: async (x, el) => { const ok = await salin(T.pesan); if (ok) tandai(el.dataset.n); kabar(ok ? 'Pesan disalin.' : 'Tidak bisa menyalin otomatis. Tekan lama teks pesan untuk menyalin.'); },
+  waktu: x => { S.waktu = x; gambar(); },
+  gl: x => { S.gl = x; gambar(); },
+  bulan: x => { const p = S.bulan.split('-'); S.bulan = iso(new Date(+p[0], p[1] - 1 + +x, 1)).slice(0, 7); const f = saringGL(R).find(j => j.d.slice(0, 7) === S.bulan); S.hari = f ? f.d : S.bulan + '-01'; gambar(); },
+  hari: x => { S.hari = x; gambar(); },
+  hariIni: () => { pilihHariAwal(); gambar(); },
+  keHari: x => { S.gl = ''; S.hari = x; S.bulan = x.slice(0, 7); pindah('jadwal'); },
+  detail: x => lDetail(x),
+  ubah: x => lForm(x),
+  tambah: () => lForm(),
+  cari: () => lCari(),
+  belum: () => lDaftar('Belum lengkap', 'Pilih jadwal untuk mengisi posisi yang kosong.', dataRentang().filter(j => j.st !== 'lengkap' && bolehUbah(j))),
+  timDetail: x => { const p = S.bulan.split('-'); lDaftar(esc(x), BULAN[p[1] - 1] + ' ' + p[0], saringGL(R).filter(j => j.tim === x && j.d.slice(0, 7) === S.bulan),
+    (timReminder().some(t => kecil(t) === kecil(x)) ? '<button class="tbl" data-a="reminder" data-x="' + esc(x) + '" style="margin-top:10px">' + ik('lonceng') + 'Kirim reminder bulanan</button>' : '') +
+    (anggota(x).length ? '<h2 class="sub">Anggota tim <span>' + anggota(x).length + ' orang</span></h2><div class="posisi">' + anggota(x).map(m => '<div><span class="ava" aria-hidden="true">' + esc(inisial(m.n)) + '</span><span><small>' + esc(m.p) + '</small><b>' + esc(m.n) + '</b></span></div>').join('') + '</div>' : '')); },
+  user: x => lUser(x),
+  userBaru: () => lUser(),
+  tutup: () => tutupLembar(),
+  segar: () => { kabar('Memuat ulang…'); muat(true).then(() => D && kabar('Data sudah terbaru.')); },
+  muatUlang: () => muat(),
+  keluar: () => { simpan(''); D = null; users = null; M = null; T = null; S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' }; layarMasuk(); },
+  loginSesi: async (x, el) => { el.disabled = true; try { simpan((await panggil('loginSesi')).token); muat(); } catch (e) { if (e.kode !== 'LOGIN') layarMasuk(e.message); } },
+  hapus: (x, el) => {
+    if (!el.dataset.yakin) { el.dataset.yakin = 1; el.textContent = 'Tekan sekali lagi untuk menghapus'; return; }
+    const f = $('#fJadwal'), b = +f.dataset.b;
+    kirim(f, 'Menghapus…', async () => { await panggil('hapusJadwal', { baris: b, sidik: f.dataset.h }); D.jadwal = D.jadwal.filter(j => j.b !== b); olah(); tutupLembar(); gambar(); kabar('Jadwal dihapus.'); });
+  }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  if (el.dataset.a === 'tirai') { if (e.target === el && !$('.lembar form')) tutupLembar(); return; }
+  AKSI[el.dataset.a](el.dataset.x, el);
+});
+document.addEventListener('keydown', e => {
+  const l = $('.lembar'); if (!l) return;
+  if (e.key === 'Escape') return tutupLembar();
+  if (e.key !== 'Tab') return;
+  const f = [...l.querySelectorAll('button,input,select,textarea,a[href]')].filter(x => !x.disabled && x.offsetParent), a = f[0], z = f[f.length - 1];
+  if (e.shiftKey && (document.activeElement === a || document.activeElement === l)) { e.preventDefault(); z.focus(); }
+  else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.matches('#fJadwal [data-nama],#fJadwal [name=k0]')) cekForm();
+  if (e.target.matches('#fJadwal [name=k3],#fJadwal [name=k1]')) isiSaran();
+  if (e.target.id === 'timR') lReminder(e.target.value);
+  if (e.target.id === 'qT') { T.q = e.target.value; isiTukar(); }
+  if (e.target.id === 'saringTim') { const q = kecil(e.target.value); document.querySelectorAll('.centang label').forEach(l => l.hidden = !l.dataset.t.includes(q)); }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'fJadwal') kirim(f, 'Menyimpan…', async () => {
+    const j = await panggil('simpanJadwal', { baris: f.dataset.b, sidik: f.dataset.h, nilai: D.kolom.map((k, i) => f['k' + i].value) });
+    tutupLembar(); pasang(j); kabar('Jadwal tersimpan.');
+  });
+  if (f.id === 'fUser') kirim(f, 'Menyimpan…', async () => {
+    users = await panggil('simpanUser', { baru: !!f.dataset.baru, email: f.email.value, nama: f.nama.value, peran: f.peran.value, aktif: f.aktif.value === 'Aktif', tim: [...f.querySelectorAll('[name=tim]:checked')].map(c => c.value) });
+    tutupLembar(); gambar(); kabar('Akses tersimpan.');
+    if (kecil(f.email.value) === kecil(D.user.email)) muat(true); // nama atau tim sendiri berubah
+  });
+});
+// Segarkan otomatis saat app dibuka lagi setelah lebih dari 2 menit.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !$('.lembar') && Date.now() - dimuat > 120000) muat(true); });
