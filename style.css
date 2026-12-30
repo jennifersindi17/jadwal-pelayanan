@@ -182,6 +182,10 @@ button.item:hover,.item button.bukaR:hover h3{background:var(--redup)}
 .kisiP .mini{display:flex;flex-direction:column}
 .kisiP [aria-pressed=true]{border-color:var(--aksen);background:var(--redup)}
 .peranU{flex:none;width:126px;min-height:38px;height:38px;border-radius:19px;font-size:14px;padding:0 26px 0 12px;background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px}
+a.tautan{text-decoration:none}
+.kananU{flex:none;display:grid;justify-items:end;gap:3px}
+.kananU .tautan{display:flex;align-items:center;gap:5px;min-height:36px}
+.kananU .tautan svg{width:16px;height:16px}
 .padam .ava,.padam h3{opacity:.5}
 .barisU[hidden]{display:none}
 .pjg{display:none}
