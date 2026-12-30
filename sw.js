@@ -1,5 +1,5 @@
 // Naikkan angka versi setiap kali berkas aplikasi berubah.
-const VERSI = 'jadwal-v5';
+const VERSI = 'jadwal-v6';
 const BERKAS = ['./', 'style.css', 'pwa.css', 'app.js', 'pwa.js', 'config.js', 'manifest.webmanifest', 'fonts/urbanist.woff2', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
