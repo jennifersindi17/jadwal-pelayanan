@@ -8,7 +8,7 @@ const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform 
 
 /* ---------- server ---------- */
 async function mintaServer(aksi, data) {
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL)) throw new Error('Alamat server belum diisi di config.js.');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(API_URL)) throw new Error('The server address is missing in config.js.');
   const batal = new AbortController(), t = setTimeout(() => batal.abort(), 45000);
   let r;
   try {
@@ -16,12 +16,12 @@ async function mintaServer(aksi, data) {
     const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ token: token, aksi: aksi, data: data || null }), credentials: 'omit', signal: batal.signal });
     r = await res.json();
   } catch (e) {
-    const g = new Error(navigator.onLine ? 'Server tidak merespons. Coba lagi sebentar.' : 'Anda sedang offline. Sambungkan internet lalu coba lagi.');
+    const g = new Error(navigator.onLine ? 'The server isn’t responding. Try again shortly.' : 'You’re offline. Connect to the internet and try again.');
     g.kode = 'JARINGAN';
     throw g;
   } finally { clearTimeout(t); }
   if (r && r.ok) return r.data;
-  const e = new Error((r && r.pesan) || 'Tidak ada jawaban dari server.');
+  const e = new Error((r && r.pesan) || 'No response from the server.');
   e.kode = r && r.kode;
   throw e;
 }
@@ -46,17 +46,17 @@ function bersih() {
 
 /* ---------- login: pindah ke Google lalu kembali membawa ID token ---------- */
 async function mulaiLogin(el, ganti) { // ganti: verifikasi email baru untuk user yang sedang masuk
-  el.disabled = true; el.lastChild.textContent = 'Membuka Google…';
+  el.disabled = true; el.lastChild.textContent = 'Opening Google…';
   try {
     const cid = (await mintaServer('info')).clientId;
-    if (!cid) throw new Error('Login Google belum dikonfigurasi. Hubungi Admin.');
+    if (!cid) throw new Error('Google sign-in is not set up yet. Contact an Admin.');
     const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
     localStorage.setItem(KUNCI.nonce, nonce); lokal.tulis('jp_ganti', ganti ? nonce : '');
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
       client_id: cid, redirect_uri: location.origin + location.pathname.replace(/index\.html$/, ''),
       response_type: 'id_token', scope: 'openid email', nonce: nonce, state: nonce, prompt: 'select_account'
     }));
-  } catch (e) { if (!ganti) return layarMasuk(e.message); el.disabled = false; el.lastChild.textContent = 'Pilih akun Google baru'; galatForm(e.message); }
+  } catch (e) { if (!ganti) return layarMasuk(e.message); el.disabled = false; el.lastChild.textContent = 'Choose New Google Account'; galatForm(e.message); }
 }
 async function selesaiLogin(h) {
   const nonce = lokal.baca(KUNCI.nonce, '');
@@ -65,9 +65,9 @@ async function selesaiLogin(h) {
   const ganti = !!nonce && lokal.baca('jp_ganti', '') === nonce && !!token;
   lokal.tulis('jp_ganti', '');
   if (ganti) return selesaiGanti(h, nonce);
-  if (h.get('error')) return layarMasuk(h.get('error') === 'access_denied' ? 'Login Google dibatalkan.' : 'Login Google gagal. Silakan coba lagi.');
-  if (!nonce || h.get('state') !== nonce) return layarMasuk('Sesi login tidak cocok. Silakan masuk lagi.');
-  $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Memeriksa akun…</div>';
+  if (h.get('error')) return layarMasuk(h.get('error') === 'access_denied' ? 'Google sign-in was cancelled.' : 'Google sign-in failed. Please try again.');
+  if (!nonce || h.get('state') !== nonce) return layarMasuk('The sign-in session didn’t match. Please sign in again.');
+  $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Checking account…</div>';
   try {
     simpan((await mintaServer('loginGoogle', { idToken: h.get('id_token'), nonce: nonce })).token);
     muat();
@@ -77,18 +77,18 @@ async function selesaiLogin(h) {
 async function selesaiGanti(h, nonce) {
   S.hal = 'orang';
   let pesan = '', hasil = null;
-  if (h.get('error') || h.get('state') !== nonce) pesan = 'Email tidak jadi diganti.';
+  if (h.get('error') || h.get('state') !== nonce) pesan = 'Email was not changed.';
   else {
-    $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Mengganti email…</div>';
+    $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Changing email…</div>';
     try { hasil = await panggil('profilEmail', { idToken: h.get('id_token'), nonce: nonce }); simpan(hasil.token); lokal.tulis(KUNCI.data, ''); }
     catch (e) { if (e.kode === 'LOGIN') return; pesan = e.message; }
   }
   await muat();
-  if (D) kabar(hasil ? 'Email diganti. Mulai sekarang masuk dengan ' + hasil.email + '.' : pesan);
+  if (D) kabar(hasil ? 'Email changed. From now on, sign in with ' + hasil.email + '.' : pesan);
 }
 lProfilEmail = function () {
-  lembar(judulL('Ganti email', 'Sekarang: ' + esc(D.user.email)) + '<div id="galat"></div><p>Anda akan diminta masuk ke akun Google yang baru, untuk memastikan akun itu milik Anda.</p>' +
-    '<p class="mute ketT" style="margin:8px 0 12px">Setelah berhasil, email lama tidak bisa dipakai masuk lagi. Jadwal, peran, dan tim Anda tetap sama.</p><button class="tbl utama" data-a="gantiGoogle">' + ik('orang') + 'Pilih akun Google baru</button>');
+  lembar(judulL('Change Email', 'Current: ' + esc(D.user.email)) + '<div id="galat"></div><p>You’ll be asked to sign in to the new Google account, to confirm it’s yours.</p>' +
+    '<p class="mute ketT" style="margin:8px 0 12px">After that, the old email can’t be used to sign in. Your schedule, role, and team stay the same.</p><button class="tbl utama" data-a="gantiGoogle">' + ik('orang') + 'Choose New Google Account</button>');
 };
 AKSI.gantiGoogle = (x, el) => mulaiLogin(el, true);
 const masukAsli = layarMasuk;
@@ -98,7 +98,7 @@ layarMasuk = function (pesan) {
   const b = document.createElement('button');
   b.className = a.className; b.dataset.a = 'loginGoogle'; b.innerHTML = a.innerHTML; a.replaceWith(b);
   const k = document.createElement('a');
-  k.href = 'privasi.html'; k.textContent = 'Kebijakan privasi'; k.className = 'mute'; k.style.cssText = 'text-align:center;padding:10px;font-size:14px';
+  k.href = 'privasi.html'; k.textContent = 'Privacy policy'; k.className = 'mute'; k.style.cssText = 'text-align:center;padding:10px;font-size:14px';
   $('.masuk').append(k);
 };
 AKSI.loginGoogle = (x, el) => mulaiLogin(el);
@@ -123,7 +123,7 @@ function pakaiSalinan() {
 }
 muat = async function (diam) {
   if (!D && pakaiSalinan()) gambar();
-  if (!D) $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Memuat jadwal…</div>';
+  if (!D) $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Loading schedule…</div>';
   try {
     const baru = await panggil('muat');
     D = baru; dimuat = Date.now(); luring = false; olah(); simpanSalinan();
@@ -135,11 +135,11 @@ muat = async function (diam) {
   } catch (e) {
     if (e.kode === 'LOGIN') return false;
     if (D) { luring = true; gambar(); if (diam) kabar(e.message); return false; }
-    $('#akar').innerHTML = '<div class="masuk"><h1>Belum bisa memuat</h1><p>' + esc(e.message) + '</p><button class="tbl utama" data-a="muatUlang">Coba lagi</button></div>';
+    $('#akar').innerHTML = '<div class="masuk"><h1>Couldn’t load</h1><p>' + esc(e.message) + '</p><button class="tbl utama" data-a="muatUlang">Try Again</button></div>';
     return false;
   }
 };
-AKSI.segar = () => { kabar('Memuat ulang…'); muat(true).then(ok => ok && kabar('Data sudah terbaru.')); };
+AKSI.segar = () => { kabar('Refreshing…'); muat(true).then(ok => ok && kabar('Everything is up to date.')); };
 const pasangAsli = pasang;
 pasang = function (j) { pasangAsli(j); simpanSalinan(); };
 
@@ -150,7 +150,7 @@ gambar = function () {
   if (!D || !luring) return;
   const d = new Date(sinkron), p = document.createElement('div');
   p.className = 'luring'; p.setAttribute('role', 'status');
-  p.textContent = 'Tidak terhubung. Data per ' + d.getDate() + ' ' + BLN[d.getMonth()] + ', ' + ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2);
+  p.textContent = 'Not connected. Data as of ' + d.getDate() + ' ' + BLN[d.getMonth()] + ', ' + ('0' + d.getHours()).slice(-2) + '.' + ('0' + d.getMinutes()).slice(-2);
   $('.app').prepend(p);
 };
 addEventListener('online', () => { if (D && token) muat(); });
@@ -165,7 +165,7 @@ hOrang = function () {
 };
 AKSI.pasangApp = async () => {
   if (tawaranPasang) { const t = tawaranPasang; tawaranPasang = null; await t.prompt(); return gambar(); }
-  lembar(judulL('Pasang di iPhone') + '<p style="margin-bottom:8px">1. Buka halaman ini di <b>Safari</b>.</p><p style="margin-bottom:8px">2. Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</p><p>3. Pilih <b>Tambah ke Layar Utama</b>, lalu <b>Tambah</b>.</p>');
+  lembar(judulL('Install on iPhone') + '<p style="margin-bottom:8px">1. Open this page in <b>Safari</b>.</p><p style="margin-bottom:8px">2. Tap the <b>Share</b> button (a square with an up arrow).</p><p>3. Choose <b>Add to Home Screen</b>, then <b>Add</b>.</p>');
 };
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaranPasang = e; if (D && S.hal === 'orang') gambar(); });
 addEventListener('appinstalled', () => { tawaranPasang = null; if (D) gambar(); });
@@ -200,7 +200,7 @@ async function cekPush() {
   }
   if (statusPush !== lama && D && (S.hal === 'orang' || S.hal === 'saya') && !$('.lembar')) gambar();
 }
-const namaHp = () => (iOS ? 'iPhone/iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Komputer') + (standalone() ? ' (aplikasi)' : ' (browser)');
+const namaHp = () => (iOS ? 'iPhone/iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Computer') + (standalone() ? ' (app)' : ' (browser)');
 const keBytes = s => Uint8Array.from(atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
 async function daftarkanPush() {
@@ -231,47 +231,47 @@ function lepasPush() {
 function kartuPush() {
   if (!D.push || !statusPush || statusPush === 'tidak') return '';
   const isi = {
-    pasang: '<small>Di iPhone, pasang dulu aplikasinya ke Layar Utama, lalu buka dari sana.</small>',
-    ditolak: '<small>Izin notifikasi diblokir. Aktifkan lagi dari pengaturan HP atau browser untuk aplikasi ini.</small>',
-    mati: '<small>Kabar jadwal baru, perubahan, dan pengingat H-3 serta H-1.</small><button class="tbl utama" data-a="pushNyala" style="margin-top:8px">' + ik('lonceng') + 'Aktifkan notifikasi</button>',
-    aktif: '<small>Aktif di perangkat ini.</small><div class="aksi" style="margin-bottom:0"><button class="tbl" data-a="pushTes">Kirim tes</button><button class="tbl" data-a="pushMati">Matikan</button></div>'
+    pasang: '<small>On iPhone, install the app to your Home Screen first, then open it from there.</small>',
+    ditolak: '<small>Notifications are blocked. Allow them for this app in your phone or browser settings.</small>',
+    mati: '<small>New schedules, changes, and reminders 3 days and 1 day before.</small><button class="tbl utama" data-a="pushNyala" style="margin-top:8px">' + ik('lonceng') + 'Turn On Notifications</button>',
+    aktif: '<small>On for this device.</small><div class="aksi" style="margin-bottom:0"><button class="tbl" data-a="pushTes">Send Test</button><button class="tbl" data-a="pushMati">Turn Off</button></div>'
   }[statusPush];
-  return '<section class="panel"><div class="barisan"><span class="bulat kecil' + (statusPush === 'aktif' ? ' aksen' : '') + '">' + ik('lonceng') + '</span><h2>Notifikasi</h2></div>' + isi + '</section>';
+  return '<section class="panel"><div class="barisan"><span class="bulat kecil' + (statusPush === 'aktif' ? ' aksen' : '') + '">' + ik('lonceng') + '</span><h2>Notifications</h2></div>' + isi + '</section>';
 }
-const tekan = async (el, kerja) => { el.disabled = true; try { await kerja(); } catch (e) { if (e.kode !== 'LOGIN') kabar(e.message || 'Tidak berhasil. Coba lagi.'); } if (el.isConnected) el.disabled = false; };
+const tekan = async (el, kerja) => { el.disabled = true; try { await kerja(); } catch (e) { if (e.kode !== 'LOGIN') kabar(e.message || 'That didn’t work. Try again.'); } if (el.isConnected) el.disabled = false; };
 AKSI.pushNyala = (x, el) => tekan(el, async () => {
   const izin = await Notification.requestPermission(); // harus dari ketukan pengguna
   if (izin === 'granted') {
-    try { await daftarkanPush(); } catch (e) { if (e.kode) throw e; throw new Error('Perangkat ini tidak bisa mendaftar notifikasi. Coba lagi atau pakai Chrome.'); }
-    kabar('Notifikasi aktif.');
+    try { await daftarkanPush(); } catch (e) { if (e.kode) throw e; throw new Error('This device couldn’t register for notifications. Try again or use Chrome.'); }
+    kabar('Notifications are on.');
   }
   await cekPush();
 });
-AKSI.pushTes = (x, el) => tekan(el, async () => { await panggil('pushTes', { endpoint: (await langganan()).endpoint }); kabar('Tes dikirim. Tunggu beberapa detik.'); });
+AKSI.pushTes = (x, el) => tekan(el, async () => { await panggil('pushTes', { endpoint: (await langganan()).endpoint }); kabar('Test sent. Wait a few seconds.'); });
 AKSI.pushMati = (x, el) => tekan(el, async () => {
   const s = await langganan();
   if (s) { await panggil('pushHapus', { endpoint: s.endpoint }); await s.unsubscribe(); }
-  lokal.tulis('jp_push', ''); kabar('Notifikasi dimatikan di perangkat ini.'); await cekPush();
+  lokal.tulis('jp_push', ''); kabar('Notifications are off for this device.'); await cekPush();
 });
 
 function pasangLonceng() {
   if (!D || (S.hal !== 'rumah' && S.hal !== 'saya')) return;
   const b = document.createElement('button'), n = D.notifBaru || 0;
   b.className = 'bulat lonceng'; b.dataset.a = 'notif';
-  b.setAttribute('aria-label', n ? n + ' notifikasi baru' : 'Notifikasi');
+  b.setAttribute('aria-label', n ? n + ' new notifications' : 'Notifications');
   b.innerHTML = ik('lonceng') + (n ? '<i>' + (n > 9 ? '9+' : n) + '</i>' : '');
   $('.top .alat').prepend(b);
-  if (S.hal === 'saya' && statusPush === 'mati' && D.push) $('.top').insertAdjacentHTML('afterend', '<button class="banner" data-a="pushNyala"><span class="ic">' + ik('lonceng') + '</span><b>Aktifkan notifikasi jadwal</b>' + ik('kananK') + '</button>');
+  if (S.hal === 'saya' && statusPush === 'mati' && D.push) $('.top').insertAdjacentHTML('afterend', '<button class="banner" data-a="pushNyala"><span class="ic">' + ik('lonceng') + '</span><b>Turn on schedule notifications</b>' + ik('kananK') + '</button>');
   if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
-const fWaktu = w => { const d = w.slice(0, 10); return (d === hariIni() ? 'Hari ini' : d === geser(hariIni(), -1) ? 'Kemarin' : fTgl(d)) + ', ' + w.slice(11, 16).replace(':', '.'); };
+const fWaktu = w => { const d = w.slice(0, 10); return (d === hariIni() ? 'Today' : d === geser(hariIni(), -1) ? 'Yesterday' : fTgl(d)) + ', ' + w.slice(11, 16).replace(':', '.'); };
 AKSI.notif = async () => {
-  lembar(judulL('Notifikasi') + '<div id="nIsi"><div class="hampa">Memuat…</div></div>');
+  lembar(judulL('Notifications') + '<div id="nIsi"><div class="hampa">Loading…</div></div>');
   try {
     const a = await panggil('notif', { tandai: true });
     if (!$('#nIsi')) return;
     $('#nIsi').innerHTML = a.length ? '<div class="daftar">' + a.map(n => '<div class="item notifI' + (n.baca ? '' : ' baru') + '"><span class="isi"><small>' + esc(fWaktu(n.waktu)) + '</small><h3>' + esc(n.judul) + '</h3><p>' + esc(n.isi) + '</p></span></div>').join('') + '</div>'
-      : '<div class="hampa">Belum ada notifikasi. Kabar jadwal baru dan pengingat akan muncul di sini.</div>';
+      : '<div class="hampa">No notifications yet. New schedules and reminders will appear here.</div>';
     D.notifBaru = 0; gambar();
   } catch (e) { if ($('#nIsi')) $('#nIsi').innerHTML = '<div class="salah">' + esc(e.message) + '</div>'; }
 };
