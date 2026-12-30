@@ -45,23 +45,26 @@ function bersih() {
 }
 
 /* ---------- login: pindah ke Google lalu kembali membawa ID token ---------- */
-async function mulaiLogin(el) {
+async function mulaiLogin(el, ganti) { // ganti: verifikasi email baru untuk user yang sedang masuk
   el.disabled = true; el.lastChild.textContent = 'Membuka Google…';
   try {
     const cid = (await mintaServer('info')).clientId;
     if (!cid) throw new Error('Login Google belum dikonfigurasi. Hubungi Admin.');
     const nonce = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-    localStorage.setItem(KUNCI.nonce, nonce);
+    localStorage.setItem(KUNCI.nonce, nonce); lokal.tulis('jp_ganti', ganti ? nonce : '');
     location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
       client_id: cid, redirect_uri: location.origin + location.pathname.replace(/index\.html$/, ''),
       response_type: 'id_token', scope: 'openid email', nonce: nonce, state: nonce, prompt: 'select_account'
     }));
-  } catch (e) { layarMasuk(e.message); }
+  } catch (e) { if (!ganti) return layarMasuk(e.message); el.disabled = false; el.lastChild.textContent = 'Pilih akun Google baru'; galatForm(e.message); }
 }
 async function selesaiLogin(h) {
   const nonce = lokal.baca(KUNCI.nonce, '');
   lokal.tulis(KUNCI.nonce, '');
   history.replaceState(null, '', location.pathname); // jangan biarkan token di alamat
+  const ganti = !!nonce && lokal.baca('jp_ganti', '') === nonce && !!token;
+  lokal.tulis('jp_ganti', '');
+  if (ganti) return selesaiGanti(h, nonce);
   if (h.get('error')) return layarMasuk(h.get('error') === 'access_denied' ? 'Login Google dibatalkan.' : 'Login Google gagal. Silakan coba lagi.');
   if (!nonce || h.get('state') !== nonce) return layarMasuk('Sesi login tidak cocok. Silakan masuk lagi.');
   $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Memeriksa akun…</div>';
@@ -70,6 +73,24 @@ async function selesaiLogin(h) {
     muat();
   } catch (e) { bersih(); layarMasuk(e.message); }
 }
+/** Kembali dari Google dengan akun baru: tukar email, sesi lama tetap dipakai bila gagal. */
+async function selesaiGanti(h, nonce) {
+  S.hal = 'orang';
+  let pesan = '', hasil = null;
+  if (h.get('error') || h.get('state') !== nonce) pesan = 'Email tidak jadi diganti.';
+  else {
+    $('#akar').innerHTML = '<div class="muat"><div class="putar"></div>Mengganti email…</div>';
+    try { hasil = await panggil('profilEmail', { idToken: h.get('id_token'), nonce: nonce }); simpan(hasil.token); lokal.tulis(KUNCI.data, ''); }
+    catch (e) { if (e.kode === 'LOGIN') return; pesan = e.message; }
+  }
+  await muat();
+  if (D) kabar(hasil ? 'Email diganti. Mulai sekarang masuk dengan ' + hasil.email + '.' : pesan);
+}
+lProfilEmail = function () {
+  lembar(judulL('Ganti email', 'Sekarang: ' + esc(D.user.email)) + '<div id="galat"></div><p>Anda akan diminta masuk ke akun Google yang baru, untuk memastikan akun itu milik Anda.</p>' +
+    '<p class="mute ketT" style="margin:8px 0 12px">Setelah berhasil, email lama tidak bisa dipakai masuk lagi. Jadwal, peran, dan tim Anda tetap sama.</p><button class="tbl utama" data-a="gantiGoogle">' + ik('orang') + 'Pilih akun Google baru</button>');
+};
+AKSI.gantiGoogle = (x, el) => mulaiLogin(el, true);
 const masukAsli = layarMasuk;
 layarMasuk = function (pesan) {
   BOOT.authUrl = '#'; masukAsli(pesan);
@@ -85,7 +106,8 @@ AKSI.keluar = () => { lepasPush(); bersih(); lokal.tulis('jp_saring', ''); S = S
 
 /* ---------- salinan offline: tampilkan dulu, segarkan di belakang layar ---------- */
 function simpanSalinan() {
-  const aman = { user: D.user, kolom: D.kolom, wajib: D.wajib, peran: D.peran, push: D.push, sibuk: D.sibuk, status: D.status0,
+  const aman = { user: { ...D.user, hp: undefined }, // nomor sendiri juga tidak disimpan di perangkat
+    kolom: D.kolom, wajib: D.wajib, peran: D.peran, push: D.push, sibuk: D.sibuk, status: D.status0,
     member: D.member.map(m => ({ n: m.n, t: m.t, p: m.p, g: m.g })), // nomor HP tidak disimpan di perangkat
     jadwal: D.jadwal.map(j => ({ b: j.b, h: j.h, d: j.d, mentah: j.mentah, v: j.v })) };
   sinkron = Date.now();

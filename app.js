@@ -381,14 +381,32 @@ function hTim() {
 const tanpaAkun = () => { const ada = new Set(users.map(u => kecil(u.nama))), m = new Map();
   D.member.forEach(x => { const k = kecil(x.n); if (!ada.has(k) && !m.has(k)) m.set(k, x); }); return [...m.values()].sort((a, b) => a.n.localeCompare(b.n)); };
 
+const bisaProfil = () => 'hp' in D.user; // server lama belum mendukung ubah profil
 function hOrang() {
-  const u = D.user;
-  return '<header class="top"><h1>Profil</h1></header><div class="belah"><div>' +
-    '<section class="panel profil"><span class="ava aktif">' + esc(inisial(u.nama || u.email)) + '</span><div><h2>' + esc(u.nama || u.email) + '</h2><small>' + esc(u.email) + '</small><small>' + esc(u.peran) + (u.tim.length ? ' · ' + esc(u.tim.join(', ')) : '') + '</small>' + (member() ? '<small>' + (u.gereja && u.gereja.length ? esc(u.gereja.join(', ')) : 'Gereja lokal belum diisi, hubungi Admin') + '</small>' : '') + '</div></section>' +
-    (admin() && rusak.length ? '<h2 class="sub">Admin</h2><div class="daftar" style="margin-bottom:8px">' + tindakan('rusak', '', rusak.length, 'Tanggal perlu diperbaiki', 'Jadwal ini tidak muncul di kalender', true) + '</div>' : '') + '</div><div>' +
-    '<h2 class="sub">Pengaturan</h2><section class="panel temaP"><b style="font-weight:600">Tampilan</b><div class="ruas">' + [['otomatis', 'Ikuti HP'], ['terang', 'Terang'], ['gelap', 'Gelap']].map(t => '<button data-a="tema" data-x="' + t[0] + '" aria-pressed="' + (TEMA.baca() === t[0]) + '">' + t[1] + '</button>').join('') + '</div></section>' +
-    '<button class="tbl" data-a="segar" style="margin-bottom:8px">' + ik('segar') + 'Muat ulang data</button><button class="tbl" data-a="keluar">' + ik('keluar') + 'Keluar</button></div></div>';
+  const u = D.user, ubah = bisaProfil();
+  const baris = (label, isi, aksi, kosong) => (aksi ? '<button class="item" data-a="' + aksi + '">' : '<div class="item">') + '<span class="isi"><small>' + label + '</small><h3' + (kosong ? ' class="bentrok"' : '') + '>' + esc(isi) + '</h3></span>' + (aksi ? '<span class="tautan">Ubah</span></button>' : '</div>');
+  const gereja = u.gereja && u.gereja.length ? u.gereja.join(', ') : gerejaku();
+  return '<header class="top"><h1>Profil</h1></header><div class="belahP"><section>' +
+    '<div class="panel profil"><span class="ava aktif">' + esc(inisial(u.nama || u.email)) + '</span><div><h2>' + esc(u.nama || u.email) + '</h2><span class="tag">' + esc(u.peran) + '</span></div></div>' +
+    '<h2 class="sub">Kontak dan login</h2><div class="daftar dataP">' + baris('No HP (WhatsApp)', !ubah ? 'Belum tersedia' : u.hp ? fHp(u.hp) : 'Belum diisi', ubah ? 'profilHp' : '', ubah && !u.hp) + baris('Email Google untuk masuk', u.email, ubah ? 'profilEmail' : '') + '</div>' +
+    (ubah ? '' : '<p class="mute ketT">Bisa diubah setelah Code.gs dan UserAccess.gs terbaru dipasang.</p>') +
+    '<h2 class="sub">Pelayanan</h2><div class="daftar dataP">' + baris('Tim', u.tim.length ? u.tim.join(', ') : 'Belum ada tim') + baris('Gereja lokal', gereja || 'Belum diisi') + '</div>' +
+    (admin() ? '' : '<p class="mute ketT">Nama, peran, tim, dan gereja diatur oleh Admin.</p>') + '</section><section>' +
+    (admin() && rusak.length ? '<h2 class="sub">Perlu tindakan</h2><div class="daftar" style="margin-bottom:8px">' + tindakan('rusak', '', rusak.length, 'Tanggal perlu diperbaiki', 'Jadwal ini tidak muncul di kalender', true) + '</div>' : '') +
+    '<h2 class="sub">Tampilan</h2><div class="ruas">' + [['otomatis', 'Otomatis'], ['terang', 'Terang'], ['gelap', 'Gelap']].map(t => '<button data-a="tema" data-x="' + t[0] + '" aria-pressed="' + (TEMA.baca() === t[0]) + '">' + t[1] + '</button>').join('') + '</div>' +
+    '<h2 class="sub">Aplikasi</h2><button class="tbl" data-a="segar" style="margin-bottom:8px">' + ik('segar') + 'Muat ulang data</button><button class="tbl" data-a="keluar">' + ik('keluar') + 'Keluar</button></section></div>';
 }
+function lProfilHp() {
+  lembar(judulL('No HP (WhatsApp)', 'Dipakai untuk reminder dan permintaan tukar jadwal.') + '<form id="fHp"><div id="galat"></div><label><span>Nomor</span><input name="hp" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="0812 3456 7890" value="' + esc(fHp(D.user.hp)) + '"></label>' +
+    '<p class="mute ketT">Terlihat oleh Admin, Service Director, dan Service Coordinator tim Anda. Kosongkan untuk menghapus.</p><div class="kunciB"><button class="tbl utama" type="submit">Simpan</button></div></form>', '[name=hp]');
+}
+/** Di link Apps Script tidak ada login Google, jadi Admin mengetik emailnya dua kali. Di PWA diganti dengan verifikasi Google. */
+function lProfilEmail() {
+  if (!admin()) return lembar(judulL('Ganti email') + '<p>Buka aplikasi lewat ' + esc(LINK_APP) + ' untuk mengganti email.</p>');
+  lembar(judulL('Ganti email', 'Sekarang: ' + esc(D.user.email)) + '<form id="fEmail"><div id="galat"></div><label><span>Email Google baru</span><input name="email" type="email" required autocomplete="off" placeholder="nama@gmail.com"></label><label><span>Ketik sekali lagi</span><input name="ulang" type="email" required autocomplete="off"></label>' +
+    '<p class="mute ketT">Setelah disimpan, Anda hanya bisa masuk dengan email baru. Pastikan akun Google itu milik Anda dan bisa dibuka.</p><div class="kunciB"><button class="tbl utama" type="submit">Ganti email</button></div></form>', '[name=email]');
+}
+function emailBerganti(r) { simpan(r.token); D.user.email = r.email; tutupLembar(); gambar(); kabar('Email diganti. Mulai sekarang masuk dengan ' + r.email + '.'); users = null; muat(true); }
 
 /* ---------- User Access (khusus Admin) ---------- */
 const DAFTAR_PERAN = [['Admin', 'Admin', 'Akses penuh'], ['Service Director', 'Director', 'Lihat semua, ubah timnya'], ['Service Coordinator', 'Coordinator', 'Isi pelayan di timnya'], ['Member', 'Member', 'Hanya melihat']];
@@ -975,6 +993,8 @@ const AKSI = {
   timDetail: x => lembar(isiTim(x, true)),
   user: x => lUser(x),
   orang: (x, el) => lOrang(el.dataset.n),
+  profilHp: () => lProfilHp(),
+  profilEmail: () => lProfilEmail(),
   pilihTim: x => {
     if (!lebar()) return lembar(isiTim(x, true));
     S.timP = kecil(x); // hanya panel kanan yang digambar ulang, supaya posisi gulir daftar tidak lompat
@@ -1049,6 +1069,14 @@ document.addEventListener('submit', e => {
   if (f.id === 'fJadwal') kirim(f, 'Menyimpan…', async () => {
     const j = await panggil('simpanJadwal', { baris: f.dataset.b, sidik: f.dataset.h, nilai: D.kolom.map((k, i) => f['k' + i].value) });
     tutupLembar(); pasang(j); kabar('Jadwal tersimpan.');
+  });
+  if (f.id === 'fHp') kirim(f, 'Menyimpan…', async () => {
+    D.user.hp = (await panggil('profilHp', { hp: f.hp.value })).hp;
+    tutupLembar(); gambar(); kabar(D.user.hp ? 'No HP tersimpan.' : 'No HP dihapus.'); muat(true);
+  });
+  if (f.id === 'fEmail') kirim(f, 'Menyimpan…', async () => {
+    if (kecil(f.email.value) !== kecil(f.ulang.value)) throw new Error('Kedua email tidak sama. Periksa lagi.');
+    emailBerganti(await panggil('profilEmail', { email: f.email.value }));
   });
   if (f.id === 'fUser') kirim(f, 'Menyimpan…', async () => {
     const hanyaHp = f.dataset.db && !f.email.value.trim(), hp = f.hp.disabled ? {} : { hp: f.hp.value };
