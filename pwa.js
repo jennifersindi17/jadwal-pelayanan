@@ -81,7 +81,7 @@ layarMasuk = function (pesan) {
   $('.masuk').append(k);
 };
 AKSI.loginGoogle = (x, el) => mulaiLogin(el);
-AKSI.keluar = () => { lepasPush(); bersih(); S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' }; layarMasuk(); };
+AKSI.keluar = () => { lepasPush(); bersih(); lokal.tulis('jp_saring', ''); S = S0(); layarMasuk(); };
 
 /* ---------- salinan offline: tampilkan dulu, segarkan di belakang layar ---------- */
 function simpanSalinan() {
@@ -108,7 +108,7 @@ muat = async function (diam) {
     if (!S.hari) pilihHariAwal();
     gambar();
     sinkronPush();
-    if (admin()) panggil('daftarUser').then(u => { users = u; if (S.hal === 'orang') gambar(); }).catch(() => {});
+    if (admin()) panggil('daftarUser').then(u => { users = u; if (S.hal === 'orang' || S.hal === 'akses') gambar(); }).catch(() => {});
     return true;
   } catch (e) {
     if (e.kode === 'LOGIN') return false;
@@ -148,6 +148,20 @@ AKSI.pasangApp = async () => {
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaranPasang = e; if (D && S.hal === 'orang') gambar(); });
 addEventListener('appinstalled', () => { tawaranPasang = null; if (D) gambar(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- tombol kembali HP menutup lembar, bukan menutup aplikasi ---------- */
+let adaRiwayat = false, abaikan = false;
+const lembarAsli = lembar, tutupAsli = tutupLembar;
+lembar = function (h, f) { lembarAsli(h, f); if (!adaRiwayat) { adaRiwayat = true; history.pushState({ lembar: 1 }, ''); } };
+tutupLembar = function () {
+  tutupAsli();
+  setTimeout(() => { if (adaRiwayat && !$('.lembar')) { adaRiwayat = false; abaikan = true; history.back(); } });
+};
+addEventListener('popstate', () => {
+  if (abaikan) { abaikan = false; return; }
+  adaRiwayat = false;
+  if ($('.lembar')) tutupAsli();
+});
 
 /* ---------- notifikasi ---------- */
 const bisaPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;

@@ -152,6 +152,27 @@ button.item:hover,.item button.bukaR:hover h3{background:var(--redup)}
 .meter{display:flex;gap:3px;height:7px;margin-top:9px}
 .meter i{background:var(--k);border-radius:4px;min-width:6px}
 
+/* saringan: pilihan bawaan HP, jadi mudah ditekan */
+.saringan{display:flex;gap:6px;margin-bottom:8px}
+.saringan select{flex:1;min-width:0;min-height:40px;height:40px;border-radius:20px;font-size:14px;padding:0 26px 0 13px;background-color:var(--panel);border-color:var(--line);text-overflow:ellipsis;background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px}
+.saringan select.aktif{border-color:var(--aksen);color:var(--aksen);font-weight:600}
+.saringan .bulat{width:40px;height:40px}
+/* aksi cepat */
+.cepat{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin:8px 0}
+.cepat:empty{display:none}
+.ubin{display:grid;justify-items:center;align-content:center;gap:4px;min-height:58px;padding:7px 4px;border-radius:16px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--bayang);font-size:13px;font-weight:500;line-height:1.15;text-align:center;text-decoration:none;color:var(--text)}
+.ubin:hover{background:var(--padat)}
+.ubin svg{color:var(--aksen)}
+.lembar .ubin{background:var(--padat);box-shadow:none}
+/* angka pada baris tindakan */
+.angka{flex:none;min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:grid;place-items:center;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;background:var(--redup);color:var(--aksen)}
+.angka.penting{background:color-mix(in srgb,var(--belum) 14%,transparent);color:var(--belum)}
+.tautan{color:var(--aksen);font-weight:600;font-size:13.5px;min-height:32px;padding:0 3px}
+.terisi{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--mute)}
+.terisi .meter{flex:1;margin:0;height:6px}
+.terisi .meter i{flex:1;background:var(--garis2)}
+.terisi .meter i.ya{background:var(--k)}
+
 /* navigasi */
 .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));background:var(--nav);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--kilau);border-radius:30px;padding:4px;display:flex;gap:2px;z-index:10;box-shadow:0 0 0 1px var(--line),0 10px 30px #0000002e;width:min(372px,calc(100% - 24px))}
 .nav button{flex:1;min-width:0;height:50px;border-radius:26px;display:grid;place-content:center;justify-items:center;gap:2px;color:var(--mute);font-size:11px;font-weight:500;letter-spacing:0;transition:background .2s,color .2s}
@@ -171,12 +192,16 @@ button.item:hover,.item button.bukaR:hover h3{background:var(--redup)}
 .lembar .judul p{font-size:13px;margin-top:2px}
 .lembar .daftar,.lembar .banner,.lembar .hampa,.posisi,.tk2,.pesanT{background:var(--padat);box-shadow:none}
 .posisi{border:1px solid var(--line);border-radius:var(--r);margin:9px 0;padding:0 12px}
-.posisi>div{display:grid;grid-template-columns:104px 1fr auto;align-items:center;gap:8px;min-height:40px;padding:4px 0}
-.posisi>div+div{border-top:1px solid var(--line)}
+.posisi>*{width:100%;display:grid;grid-template-columns:104px 1fr auto;align-items:center;gap:8px;min-height:40px;padding:4px 0}
+.posisi>*+*{border-top:1px solid var(--line)}
 .posisi small{color:var(--mute);font-size:13px}
 .posisi b{font-weight:500;font-size:14.5px;line-height:1.25;display:block;overflow-wrap:anywhere}
 .posisi .aku b{font-weight:700;color:var(--aksen)}
 .posisi .nihil b{color:var(--belum);font-weight:400}
+.posisi .opsional b{color:var(--mute)}
+.posisi button.nihil b{color:var(--aksen);font-weight:600}
+.posisi button>svg{color:var(--mute);width:17px;height:17px}
+.posisi button:hover b{color:var(--aksen)}
 .bentrok{color:var(--belum)!important;font-size:12.5px!important}
 .tk{width:34px;height:34px;border-radius:50%;background:var(--redup);color:var(--aksen);display:grid;place-items:center;flex:none;position:relative}
 .tk::before{content:"";position:absolute;inset:-4px}
@@ -233,6 +258,7 @@ input:read-only{color:var(--mute)}
 .muat{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;color:var(--mute)}
 .putar{width:36px;height:36px;border-radius:50%;border:3px solid var(--garis2);border-top-color:var(--aksen);animation:putar .9s linear infinite}
 @keyframes putar{to{transform:rotate(1turn)}}
+.toast button{color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;margin-left:12px;min-height:30px}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:9px 16px;border-radius:18px;z-index:40;font-size:14px;font-weight:500;width:max-content;max-width:calc(100vw - 32px);box-shadow:0 8px 26px #0000004d}
 
 /* tukar, reminder, profil */
@@ -267,11 +293,24 @@ input:read-only{color:var(--mute)}
 .temaP .ruas{margin:0}
 
 @media(max-height:680px){.fitur span{display:none}.hero{flex-basis:200px}}
-@media(max-width:350px){.posisi>div{grid-template-columns:88px 1fr auto}.nav button{font-size:10px}}
+@media(max-width:350px){.posisi>*{grid-template-columns:88px 1fr auto}.nav button{font-size:10px}}
+/* laptop: menu di samping, rincian di laci kanan */
 @media(min-width:900px){
-  .app{padding-top:20px}
+  .app{margin-left:max(216px,calc(50vw - 432px));margin-right:auto;max-width:1000px;padding:22px 24px 40px}
   .top h1{font-size:27px}
-  .belah{display:grid;grid-template-columns:350px 1fr;gap:16px;align-items:start}
+  .belah{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
   .kisi{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  .nav{left:0;top:0;bottom:0;transform:none;width:204px;border-radius:0;border-width:0 1px 0 0;border-color:var(--line);box-shadow:none;flex-direction:column;gap:3px;padding:22px 12px}
+  .nav::before{content:"Jadwal Pelayanan";font-weight:600;font-size:16px;letter-spacing:-.03em;padding:4px 12px 16px}
+  .nav button{flex:none;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:flex-start;gap:11px;padding:0 12px;font-size:14.5px;letter-spacing:-.01em}
+  .nav button:not([aria-current]):hover{background:var(--redup)}
+  .tirai{align-items:stretch;justify-content:flex-end;padding:0}
+  .lembar{max-width:450px;max-height:none;border-radius:24px 0 0 24px;animation-name:geserKiri;padding-left:20px;padding-right:20px}
+  .lembar .judul{margin:0 -20px 4px;padding:18px 20px 8px}
+  .kunciB{margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
+  .toast{bottom:28px}
+  .app>.ruas{max-width:300px}
+  .saringan{max-width:560px}
 }
+@keyframes geserKiri{from{transform:translateX(40px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.putar{animation-duration:2s!important}}
