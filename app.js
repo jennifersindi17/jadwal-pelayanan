@@ -277,7 +277,7 @@ function hSaya() {
   const n = depan[0], sisa = n && Math.round((tgl(n.d) - tgl(t)) / 864e5);
   const a = S.waktu === 'lalu' ? lalu : depan;
   return kepala + '<div class="belah"><div>' + (n ? '<button class="kartu utamaSaya" data-a="detail" data-x="' + n.b + '"><span class="barisan"><small style="flex:1">Tugas berikutnya</small><span class="tag isi-aksen">' + (sisa === 0 ? 'Hari ini' : sisa === 1 ? 'Besok' : sisa + ' hari lagi') + '</span></span>' +
-      '<h2>' + fTgl(n.d, true) + '</h2><b>' + esc(n.ibadah) + '</b><small>' + esc(n.gl) + (n.tim ? ' · ' + esc(n.tim) : '') + '</small><span class="chip">' + n.saya.map(k => '<span class="tag">' + k + '</span>').join('') + '</span></button><button class="tbl" data-a="tukar" data-x="' + n.b + '" data-n="' + esc(kecil(D.user.nama)) + '" style="margin-bottom:10px">' + ik('tukar') + 'Cari tukar jadwal</button>'
+      '<h2>' + fTgl(n.d, true) + '</h2><b>' + esc(n.ibadah) + '</b><small>' + esc(n.gl) + (n.tim ? ' · ' + esc(n.tim) : '') + '</small><span class="chip">' + n.saya.map(k => '<span class="tag">' + k + '</span>').join('') + '</span></button>' + tombolIngatkan(n) + '<button class="tbl" data-a="tukar" data-x="' + n.b + '" data-n="' + esc(kecil(D.user.nama)) + '" style="margin-bottom:10px">' + ik('tukar') + 'Cari tukar jadwal</button>'
       : '<div class="hampa" style="margin-bottom:10px">Belum ada tugas mendatang untuk Anda.</div>') +
     '<div class="pil"><button data-a="waktu" data-x="depan" aria-pressed="' + (S.waktu !== 'lalu') + '">Mendatang (' + depan.length + ')</button><button data-a="waktu" data-x="lalu" aria-pressed="' + (S.waktu === 'lalu') + '">Sudah lewat (' + lalu.length + ')</button></div></div><section>' +
     (a.length ? [...kelompok(a, j => j.d.slice(0, 7))].map(([b, x], i) => '<h2 class="sub"' + (i ? '' : ' style="margin-top:4px"') + '>' + BULAN[b.slice(5) - 1] + ' ' + b.slice(0, 4) + ' <span>' + x.length + ' jadwal</span></h2><div class="daftar">' +
@@ -342,6 +342,7 @@ function lDetail(b) {
       return '<div' + (n ? '' : ' class="nihil"') + '>' + (bisa ? '' : '<span class="ava" aria-hidden="true">' + (n ? esc(inisial(n)) : '–') + '</span>') + '<span><small>' + k + '</small><b>' + (n ? esc(n) : 'Belum diisi') + '</b>' + (x ? '<small class="bentrok">' + esc(x) + '</small>' : '') + '</span>' +
         (bisa ? '<button class="tk" data-a="tukar" data-x="' + j.b + '" data-n="' + esc(j.org.find(o => o.k === k).n) + '" aria-label="Cari tukar untuk ' + esc(n) + '" title="Cari tukar">' + ik('tukar') + '</button>' : '') + '</div>';
     }).join('') + '</div>' +
+    tombolIngatkan(j) +
     (depan && j.saya.length ? '<button class="tbl" data-a="tukar" data-x="' + j.b + '" data-n="' + esc(kecil(D.user.nama)) + '" style="margin-bottom:8px">' + ik('tukar') + 'Cari tukar jadwal saya</button>' : '') +
     (bolehUbah(j) ? '<button class="tbl utama" data-a="ubah" data-x="' + j.b + '">' + ik('pena') + (j.st === 'kosong' ? 'Isi jadwal' : 'Ubah jadwal') + '</button>' : ''));
 }
@@ -554,6 +555,38 @@ function lTemplate() {
     '<button class="tbl utama" data-a="simpanTpl">Simpan template</button><div class="aksi" style="margin-top:8px"><button class="tbl" data-a="reminder">' + ik('kiriK') + 'Kembali</button><button class="tbl" data-a="bawaanTpl">Pakai bawaan</button></div>', '#tpl');
 }
 
+/* ---------- reminder WA per jadwal, dikirim oleh SC ---------- */
+/** Admin, SD, dan SC tim ini. SC yang tertulis di jadwal juga boleh, walau itu tim lain. */
+const bolehIngatkan = j => admin() || sd() || (sc() && (timSaya(j.tim) || j.saya.includes('SC')));
+const tombolIngatkan = (j, gaya) => j.d && j.d >= hariIni() && bolehIngatkan(j) && penerima(j).length ? '<button class="tbl' + (gaya || '') + '" data-a="ingatkan" data-x="' + j.b + '" style="margin-bottom:8px">' + ik('pesan') + 'Kirim reminder WA ke tim</button>' : '';
+/** Semua yang bertugas selain pengirim; SD ditaruh terakhir. */
+const penerima = j => [...new Set(j.org.filter(o => o.k !== 'SD').concat(j.org).map(o => o.n))].filter(n => n !== kecil(D.user.nama));
+const kunciJ = (j, n) => [j.d, j.gl, j.ibadah, n].join('|');
+const rincianJ = j => '*' + fPanjang(j.d) + '*\n' + j.ibadah + ' - ' + j.gl + (j.tim ? '\n' + j.tim : '');
+const pesanJ = (j, n) => 'Shalom ' + rapi(n) + '!\n\nMengingatkan jadwal pelayanan kamu:\n\n' + rincianJ(j) + '\nPosisi: ' + posisiDi(j, n).join(', ') +
+  '\n\nMohon balas pesan ini untuk konfirmasi. Kalau berhalangan, kabari secepatnya supaya bisa dicarikan pengganti.\n\nTerima kasih, Tuhan Yesus memberkati!';
+const pesanJGrup = j => 'Shalom semua! Mengingatkan jadwal pelayanan kita:\n\n' + rincianJ(j) + '\n\n' + D.kolom.slice(4).filter(k => j.v[kol(k)]).map(k => k + ': ' + j.v[kol(k)]).join('\n') +
+  '\n\nMohon konfirmasi kehadirannya. Kalau berhalangan, kabari secepatnya ya. Tuhan Yesus memberkati!';
+
+function lIngatkan(b) {
+  const j = cariBaris(b); if (!j) return;
+  const a = penerima(j), sudah = a.filter(n => dikirim[kunciJ(j, n)]).length, kosong = D.wajib.filter(k => !j.v[kol(k)]);
+  lembar(judulL('Kirim reminder', 'Ketuk ikon chat untuk membuka WhatsApp tiap orang.') +
+    '<div class="kartu asalT"><b>' + fTgl(j.d, true) + '</b><small>' + esc(j.ibadah) + ' · ' + esc(j.gl) + (j.tim ? ' · ' + esc(j.tim) : '') + '</small></div>' +
+    (kosong.length ? '<div class="salah" style="margin:0 0 8px">Belum diisi: ' + esc(kosong.join(', ')) + '.</div>' : '') +
+    '<button class="banner" data-a="ingatGrup" data-x="' + j.b + '" style="margin:0"><span class="ic">' + ik('tim') + '</span><b>Pesan untuk grup tim</b>' + ik('kanan') + '</button>' +
+    '<h2 class="sub">Yang bertugas <span>' + sudah + ' dari ' + a.length + ' sudah dibuka</span></h2><div class="daftar">' + a.map(n => {
+      const ya = dikirim[kunciJ(j, n)], hp = D.hp.get(n);
+      return '<div class="item gelap"><button class="bukaR" data-a="ingatLihat" data-x="' + j.b + '" data-n="' + esc(n) + '"><span class="ava' + (ya ? ' aktif' : '') + '">' + (ya ? ik('centang') : esc(inisial(nama(n)))) + '</span><span class="isi"><h3>' + esc(nama(n)) + '</h3><small>' + esc(posisiDi(j, n).join(', ')) + '</small>' + (hp ? '' : '<small class="bentrok">Belum ada nomor HP</small>') + '</span></button>' +
+        '<a class="bulat kecil kirimR' + (hp ? ' aksen' : '') + '" target="_blank" rel="noopener" data-a="ingatKirim" data-x="' + j.b + '" data-n="' + esc(n) + '" href="' + esc(waUrl(pesanJ(j, n), n)) + '" aria-label="Kirim WhatsApp ke ' + esc(nama(n)) + '" title="Kirim WhatsApp">' + ik('pesan') + '</a></div>';
+    }).join('') + '</div>');
+}
+function lIngatPesan(j, n) {
+  T = { j: { b: 0 }, n: '', pesan: n ? pesanJ(j, n) : pesanJGrup(j) };
+  lembar(judulL(n ? esc(nama(n)) : 'Pesan grup', fTgl(j.d, true) + ' · ' + esc(j.ibadah)) + '<p class="pesanT">' + esc(T.pesan) + '</p><a class="tbl utama" target="_blank" rel="noopener" data-a="ingatKirim" data-x="' + j.b + '" data-n="' + esc(n || '') + '" href="' + esc(waUrl(T.pesan, n)) + '">Kirim lewat WhatsApp</a>' +
+    '<p class="mute ketT">' + (n ? ketWa(n) : 'Pilih grup tim di WhatsApp.') + '</p><div class="aksi"><button class="tbl" data-a="ingatkan" data-x="' + j.b + '">' + ik('kiriK') + 'Kembali</button><button class="tbl" data-a="salin">' + ik('salin') + 'Salin pesan</button></div>');
+}
+
 /* ---------- antrean pesan WhatsApp ---------- */
 let W = null; // { data, q, semua }
 const orangWa = () => [...kelompok(W.data, x => kecil(x.nama))].map(([n, x]) => ({ n: n, nama: x[0].nama, tim: x[0].tim, x: x, push: x[0].push }));
@@ -675,6 +708,14 @@ const AKSI = {
   tabT: x => { T.tab = x; lTukar(T.j.b, T.n); },
   semuaT: () => { T.semua = !T.semua; lTukar(T.j.b, T.n); },
   pilihT: (x, el) => lPilih(el.dataset.n, x),
+  ingatkan: x => lIngatkan(x),
+  ingatGrup: x => lIngatPesan(cariBaris(x)),
+  ingatLihat: (x, el) => lIngatPesan(cariBaris(x), el.dataset.n),
+  ingatKirim: (x, el) => {
+    const n = el.dataset.n; if (!n) return;
+    dikirim[kunciJ(cariBaris(x), n)] = 1; lokal.tulis('jp_kirim', JSON.stringify(dikirim));
+    setTimeout(() => { if ($('.lembar')) { const y = $('.lembar').scrollTop; lIngatkan(x); $('.lembar').scrollTop = y; } }, 300); // biarkan WhatsApp terbuka dulu
+  },
   wa: () => { W = null; lWa(); },
   waKembali: () => lWa(),
   waSemua: () => { W.semua = !W.semua; lWa(); },
