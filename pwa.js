@@ -161,7 +161,7 @@ const orangAsli = hOrang;
 hOrang = function () {
   const p = kartuPush(), h = orangAsli().replace('<button class="tbl" data-a="keluar">', () => p + '<button class="tbl" data-a="keluar">');
   if (standalone() || (!tawaranPasang && !iOS)) return h;
-  return h.replace('<button class="tbl" data-a="keluar">', () => '<button class="tbl utama" data-a="pasangApp" style="margin-bottom:8px">' + ik('tambah') + 'Pasang aplikasi</button><button class="tbl" data-a="keluar">');
+  return h.replace('<button class="tbl" data-a="keluar">', () => '<button class="tbl utama" data-a="pasangApp" style="margin-bottom:8px">' + ik('tambah') + 'Install App</button><button class="tbl" data-a="keluar">');
 };
 AKSI.pasangApp = async () => {
   if (tawaranPasang) { const t = tawaranPasang; tawaranPasang = null; await t.prompt(); return gambar(); }
