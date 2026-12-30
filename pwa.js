@@ -78,7 +78,7 @@ AKSI.keluar = () => { bersih(); S = { hal: 'rumah', rentang: 'minggu', waktu: 'd
 
 /* ---------- salinan offline: tampilkan dulu, segarkan di belakang layar ---------- */
 function simpanSalinan() {
-  const aman = { user: D.user, kolom: D.kolom, wajib: D.wajib,
+  const aman = { user: D.user, kolom: D.kolom, wajib: D.wajib, peran: D.peran,
     member: D.member.map(m => ({ n: m.n, t: m.t, p: m.p, g: m.g })), // nomor HP tidak disimpan di perangkat
     jadwal: D.jadwal.map(j => ({ b: j.b, h: j.h, d: j.d, mentah: j.mentah, v: j.v })) };
   sinkron = Date.now();

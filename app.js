@@ -78,7 +78,8 @@ const kol = n => D.kolom.indexOf(n) - 1;   // indeks ke dalam j.v
 const admin = () => D.user.peran === 'Admin';
 const timSaya = t => D.user.tim.some(x => kecil(x) === kecil(t));
 const bolehUbah = j => admin() || timSaya(j.tim);
-const bolehTambah = () => admin() || D.user.tim.length > 0;
+const sc = () => D.user.peran === 'Service Coordinator'; // hanya mengubah nama pelayan, bukan tanggal/ibadah/tim/SD
+const bolehTambah = () => admin() || (!sc() && D.user.tim.length > 0);
 
 function olah() {
   const iw = D.wajib.map(kol), iKru = D.kolom.slice(6).map(kol);
@@ -548,21 +549,22 @@ const opsi = (a, pilih) => a.map(x => '<option' + (x === pilih ? ' selected' : '
 const dl = (id, a) => '<datalist id="' + id + '">' + a.map(x => '<option value="' + esc(x) + '"></option>').join('') + '</datalist>';
 
 function lForm(b) {
+  const kunci = sc() ? ' disabled' : '';
   const j = b ? cariBaris(b) : null, v = j ? j.v : D.kolom.slice(1).map(() => '');
   const d = j ? j.d : (S.hari >= hariIni() ? S.hari : hariIni());
   const gl = v[0] || (j ? '' : S.gl);
   const timOps = admin() ? null : unik(D.user.tim);
   const glOps = daftarGL(); if (gl && !glOps.includes(gl)) glOps.push(gl);
   const inTim = timOps
-    ? '<select name="k3" required>' + (timOps.length > 1 && !j ? '<option value="">Pilih tim</option>' : '') + opsi(timOps, timOps.find(t => kecil(t) === kecil(v[2]))) + '</select>'
+    ? '<select name="k3" required' + kunci + '>' + (timOps.length > 1 && !j ? '<option value="">Pilih tim</option>' : '') + opsi(timOps, timOps.find(t => kecil(t) === kecil(v[2]))) + '</select>'
     : '<input name="k3" list="dlTim" value="' + esc(v[2]) + '" autocomplete="off" placeholder="Pilih atau ketik tim">' + dl('dlTim', daftarTim());
   lembar(judulL(j ? 'Ubah jadwal' : 'Tambah jadwal', j ? esc(j.ibadah) + ' · ' + esc(j.gl) : '') +
     '<form id="fJadwal" data-b="' + (j ? j.b : '') + '" data-h="' + (j ? j.h : '') + '" autocomplete="off"><div id="galat"></div>' +
-    '<div class="dua"><label><span>Tanggal</span><input type="date" name="k0" required value="' + d + '"></label>' +
-    '<label><span>Gereja lokal</span><select name="k1" required><option value="">Pilih gereja</option>' + opsi(glOps, gl) + '</select></label></div>' +
-    '<label><span>Ibadah</span><input name="k2" list="dlIbadah" required value="' + esc(v[1]) + '" placeholder="Pilih atau ketik ibadah"></label>' + dl('dlIbadah', unik(D.jadwal.map(x => x.ibadah))) +
+    '<div class="dua"><label><span>Tanggal</span><input type="date" name="k0"' + (kunci ? '' : ' required') + ' value="' + d + '"' + kunci + '></label>' +
+    '<label><span>Gereja lokal</span><select name="k1" required' + kunci + '><option value="">Pilih gereja</option>' + opsi(glOps, gl) + '</select></label></div>' +
+    '<label><span>Ibadah</span><input name="k2" list="dlIbadah" required value="' + esc(v[1]) + '"' + kunci + ' placeholder="Pilih atau ketik ibadah"></label>' + dl('dlIbadah', unik(D.jadwal.map(x => x.ibadah))) +
     '<label><span>Tim</span>' + inTim + '</label><h2 class="sub">Pelayan</h2><div class="dua">' +
-    D.kolom.slice(4).map((k, i) => '<label><span>' + k + '</span><input name="k' + (i + 4) + '" list="' + (k === 'SD' ? 'dlSD' : k === 'SC' ? 'dlSC' : 'dlNama') + '" value="' + esc(v[i + 3]) + '" maxlength="150" data-nama placeholder="Ketik nama"><small class="bentrok"></small></label>').join('') + '</div>' +
+    D.kolom.slice(4).map((k, i) => '<label><span>' + k + '</span><input name="k' + (i + 4) + '" list="' + (k === 'SD' ? 'dlSD' : k === 'SC' ? 'dlSC' : 'dlNama') + '" value="' + esc(v[i + 3]) + '" maxlength="150" data-nama' + (k === 'SD' && kunci ? ' placeholder="Belum diisi"' + kunci : ' placeholder="Ketik nama"') + '><small class="bentrok"></small></label>').join('') + '</div>' +
     '<datalist id="dlSD"></datalist><datalist id="dlSC"></datalist><datalist id="dlNama"></datalist>' +
     '<button class="tbl utama" type="submit">Simpan</button>' + (j && admin() ? '<button class="tbl bahaya" type="button" data-a="hapus" style="margin-top:10px">Hapus jadwal</button>' : '') + '</form>');
   isiSaran();
@@ -602,12 +604,12 @@ function lUser(email) {
   const punya = u ? u.tim : [], peran = u ? u.peran : 'Service Director';
   lembar(judulL(u ? 'Ubah akses' : 'Tambah user', u ? '' : 'User langsung bisa masuk dengan Gmail ini.') + '<form id="fUser" data-baru="' + (u ? '' : 1) + '"><div id="galat"></div>' +
     '<label><span>Email Google</span><input name="email" type="email" required value="' + esc(u ? u.email : '') + '"' + (u ? ' readonly' : '') + ' placeholder="nama@gmail.com"></label>' +
-    '<label><span>Nama</span><input name="nama" required maxlength="100" value="' + esc(u ? u.nama : '') + '"></label>' +
-    '<div class="dua"><label><span>Peran</span><select name="peran">' + opsi(['Service Director', 'Admin'], peran) + '</select></label>' +
+    '<label><span>Nama</span><input name="nama" list="dlAnggota" autocomplete="off" required maxlength="100" value="' + esc(u ? u.nama : '') + '"></label>' +
+    '<div class="dua"><label><span>Peran</span><select name="peran">' + opsi(D.peran || ['Service Director', 'Admin'], peran) + '</select></label>' +
     '<label><span>Status</span><select name="aktif">' + opsi(['Aktif', 'Nonaktif'], !u || u.aktif ? 'Aktif' : 'Nonaktif') + '</select></label></div>' +
     '<label style="margin-bottom:8px"><span>Tim yang boleh diisi</span><input type="search" id="saringTim" placeholder="Saring tim"></label><div class="centang">' +
     unik(daftarTim().concat(punya)).map(t => '<label data-t="' + esc(kecil(t)) + '"><input type="checkbox" name="tim" value="' + esc(t) + '"' + (punya.some(p => kecil(p) === kecil(t)) ? ' checked' : '') + '><b>' + esc(t) + '</b></label>').join('') +
-    '</div><p class="mute" style="margin:10px 6px 0">Admin dapat mengisi semua tim, jadi pilihan ini opsional untuk Admin.</p><div class="aksi"><button class="tbl utama" type="submit">Simpan</button></div></form>', u ? '[name=nama]' : '[name=email]');
+    '</div><p class="mute" style="margin:10px 6px 0"><b>Service Director</b> dapat menambah dan mengubah jadwal timnya. <b>Service Coordinator</b> hanya mengisi nama pelayan di jadwal timnya. <b>Admin</b> dapat semuanya, jadi tim opsional.</p>' + dl('dlAnggota', unik(D.member.map(m => m.n))) + '<div class="aksi"><button class="tbl utama" type="submit">Simpan</button></div></form>', u ? '[name=nama]' : '[name=email]');
 }
 
 /* ---------- interaksi ---------- */

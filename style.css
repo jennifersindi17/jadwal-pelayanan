@@ -155,6 +155,7 @@ h2.sub span{font-size:13px;color:var(--mute);font-weight:400}
 @media(min-width:700px){.tirai{align-items:center;padding:24px}.lembar{border-radius:var(--r);border-bottom:1px solid var(--line)}}
 @keyframes naik{from{transform:translateY(40px);opacity:0}}
 @keyframes pudar{from{opacity:0}}
+.lembar:focus{outline:none}
 .lembar .judul{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
 .lembar .judul div{flex:1;min-width:0}
 .lembar .judul h2{font-size:20px;line-height:1.2}
@@ -172,6 +173,7 @@ h2.sub span{font-size:13px;color:var(--mute);font-weight:400}
 form label{display:block;margin-bottom:8px}
 form label>span{display:block;color:var(--mute);font-size:13px;margin:0 0 3px 4px}
 input,select{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-height:44px;font-size:16px}
+input:disabled,select:disabled{color:var(--mute);-webkit-text-fill-color:var(--mute);opacity:1;background-color:transparent}
 textarea{width:100%;font:inherit;font-size:16px;line-height:1.4;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;resize:vertical;display:block}
 input[list]::-webkit-calendar-picker-indicator{display:none!important}
 input::placeholder{color:#85838c}
