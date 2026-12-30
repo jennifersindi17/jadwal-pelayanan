@@ -41,7 +41,7 @@ simpan = function (t) {
 };
 function bersih() {
   simpan(''); lokal.tulis(KUNCI.data, ''); sinkron = 0; luring = false;
-  D = null; users = null; M = null; T = null; W = null;
+  D = null; users = null; M = null; T = null; W = null; C = null;
 }
 
 /* ---------- login: pindah ke Google lalu kembali membawa ID token ---------- */
@@ -107,7 +107,7 @@ AKSI.keluar = () => { lepasPush(); bersih(); lokal.tulis('jp_saring', ''); S = S
 /* ---------- salinan offline: tampilkan dulu, segarkan di belakang layar ---------- */
 function simpanSalinan() {
   const aman = { user: { ...D.user, hp: undefined }, // nomor sendiri juga tidak disimpan di perangkat
-    kolom: D.kolom, wajib: D.wajib, peran: D.peran, push: D.push, sibuk: D.sibuk, status: D.status0,
+    kolom: D.kolom, wajib: D.wajib, peran: D.peran, push: D.push, sibuk: D.sibuk, status: D.status0, cuti: D.cuti,
     member: D.member.map(m => ({ n: m.n, t: m.t, p: m.p, g: m.g })), // nomor HP tidak disimpan di perangkat
     jadwal: D.jadwal.map(j => ({ b: j.b, h: j.h, d: j.d, mentah: j.mentah, v: j.v })) };
   sinkron = Date.now();
