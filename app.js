@@ -48,7 +48,7 @@ const cincin = (pct, isi, warna, latar) => {
 
 /* ---------- penyimpanan token & panggilan server ---------- */
 let token = '';
-const simpan = t => { token = t; try { t ? localStorage.setItem('jp_token', t) : localStorage.removeItem('jp_token'); } catch (e) {} };
+let simpan = t => { token = t; try { t ? localStorage.setItem('jp_token', t) : localStorage.removeItem('jp_token'); } catch (e) {} };
 try { token = localStorage.getItem('jp_token') || ''; } catch (e) {}
 
 function panggil(aksi, data) {
@@ -81,7 +81,7 @@ const SEMUA = 'Semua tim';
 const sd = () => D.user.peran === 'Service Director';
 const semuaTim = () => admin() || (sd() && timSaya(SEMUA)); // boleh mengubah semua tim
 const timku = () => D.user.tim.filter(t => kecil(t) !== kecil(SEMUA));
-const bolehUbah = j => semuaTim() || timSaya(j.tim);
+const bolehUbah = j => semuaTim() || ((sd() || sc()) && timSaya(j.tim)); // Member hanya melihat
 const bolehTukar = j => admin() || sd() || bolehUbah(j); // SD melihat semua tim
 const sc = () => D.user.peran === 'Service Coordinator'; // hanya mengubah nama pelayan, bukan tanggal/ibadah/tim/SD
 const bolehTambah = () => semuaTim() || (sd() && timku().length > 0);
@@ -297,6 +297,8 @@ function hTim() {
       '<button class="kartu mini s-' + stKelompok(x) + '" data-a="timDetail" data-x="' + esc(n) + '"><span class="kepala"><i>' + ik('tim') + '</i><span><h3>' + esc(pendekTim(n)) + '</h3><small>' + (timSaya(n) ? 'Tim saya · ' : '') + x.length + ' jadwal</small></span></span><span class="kaki">Lihat jadwal' + ik('kanan') + '</span></button>').join('') + '</div>' : '') + '</section></div>';
 }
 
+const tanpaAkun = () => { const ada = new Set(users.map(u => kecil(u.nama))); return new Set(D.member.map(m => kecil(m.n)).filter(n => !ada.has(n))).size; };
+
 function hOrang() {
   const u = D.user;
   return '<header class="top tengah"><h1 style="text-align:left">Profil</h1><button class="bulat" data-a="segar" aria-label="Muat ulang data" title="Muat ulang data">' + ik('segar') + '</button></header><div class="belah"><div>' +
@@ -305,7 +307,7 @@ function hOrang() {
     (admin() && rusak.length ? '<h2 class="sub">Tanggal perlu diperbaiki <span>' + rusak.length + '</span></h2><div class="daftar">' + rusak.map(j =>
       '<button class="item gelap" data-a="detail" data-x="' + j.b + '">' + ik('awas') + '<span class="isi"><h3>' + esc(j.ibadah || 'Tanpa nama ibadah') + '</h3><small>Baris ' + j.b + ' · ' + esc(pendekGL(j.gl)) + ' · ' + (j.mentah ? 'tertulis “' + esc(j.mentah) + '”' : 'tanggal kosong') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '') + '</div>' +
     (admin() ? '<section><h2 class="sub" style="margin-top:8px;align-items:center">Kelola akses <button class="bulat kecil aksen" data-a="userBaru" aria-label="Tambah user">' + ik('tambah') + '</button></h2>' +
-      (users ? '<div class="daftar">' + users.map(x => '<button class="item gelap" data-a="user" data-x="' + esc(x.email) + '"' + (x.aktif ? '' : ' style="opacity:.6"') + '><span class="ava" style="background:' + (x.peran === 'Admin' ? 'var(--ungu)' : 'var(--panel2)') + '">' + esc(inisial(x.nama || x.email)) + '</span><span class="isi"><h3>' + esc(x.nama || x.email) + '</h3><small>' + esc(x.email) + '</small><small>' + (x.peran || 'Peran belum diatur') + (x.aktif ? '' : ' · Nonaktif') + (x.tim.length ? ' · ' + esc(x.tim.join(', ')) : '') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<p class="mute">Memuat daftar user…</p>') + '</section>' : '') + '</div>';
+      (users ? '<p class="mute ketT">' + users.length + ' akun. Anggota yang emailnya diisi di Database Member otomatis punya akun; ' + tanpaAkun() + ' orang belum.</p>' + (users.length > 8 ? '<input id="saringUser" type="search" placeholder="Saring nama, email, atau peran" aria-label="Saring user" style="margin-bottom:8px">' : '') + '<div class="daftar">' + users.map(x => '<button class="item gelap" data-t="' + esc(kecil(x.nama + ' ' + x.email + ' ' + x.peran + ' ' + x.tim.join(' '))) + '" data-a="user" data-x="' + esc(x.email) + '"' + (x.aktif ? '' : ' style="opacity:.6"') + '><span class="ava" style="background:' + (x.peran === 'Admin' ? 'var(--ungu)' : 'var(--panel2)') + '">' + esc(inisial(x.nama || x.email)) + '</span><span class="isi"><h3>' + esc(x.nama || x.email) + '</h3><small>' + esc(x.email) + '</small><small>' + (x.peran || 'Peran belum diatur') + (x.ganda ? '</small><small class="bentrok">Email dipakai beberapa nama, belum bisa login' : x.aktif ? '' : ' · Nonaktif') + (x.tim.length ? ' · ' + esc(x.tim.join(', ')) : '') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<p class="mute">Memuat daftar user…</p>') + '</section>' : '') + '</div>';
 }
 
 /* ---------- lembar bawah ---------- */
@@ -496,7 +498,7 @@ const HARIP = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const fPanjang = s => { const d = tgl(s); return HARIP[d.getDay()] + ', ' + d.getDate() + ' ' + BULAN[d.getMonth()] + ' ' + d.getFullYear(); };
 const namaBulan = b => BULAN[b.slice(5) - 1] + ' ' + b.slice(0, 4);
 const rapi = n => { const x = nama(n); return x === x.toUpperCase() || x === x.toLowerCase() ? x.toLowerCase().replace(/(^|[\s.])\p{L}/gu, c => c.toUpperCase()) : x; };
-const timReminder = () => admin() || sd() ? daftarTim() : unik(timku());
+const timReminder = () => admin() || sd() ? daftarTim() : sc() ? unik(timku()) : [];
 const waUrl = (t, n) => 'https://wa.me/' + (D.hp.get(n) || '') + '?text=' + encodeURIComponent(t);
 const ketWa = n => D.hp.get(n) ? 'Chat langsung terbuka ke +' + D.hp.get(n) + '.' : 'Nomor HP belum tersedia, jadi pilih kontaknya di WhatsApp.';
 
@@ -614,7 +616,7 @@ function lUser(email) {
     '<label><span>Status</span><select name="aktif">' + opsi(['Aktif', 'Nonaktif'], !u || u.aktif ? 'Aktif' : 'Nonaktif') + '</select></label></div>' +
     '<label style="margin-bottom:8px"><span>Tim yang jadwalnya boleh diubah</span><input type="search" id="saringTim" placeholder="Saring tim"></label><div class="centang">' +
     [SEMUA].concat(unik(daftarTim().concat(punya)).filter(t => kecil(t) !== kecil(SEMUA))).map(t => '<label data-t="' + esc(kecil(t)) + '"><input type="checkbox" name="tim" value="' + esc(t) + '"' + (punya.some(p => kecil(p) === kecil(t)) ? ' checked' : '') + '><b>' + esc(t) + '</b></label>').join('') +
-    '</div><p class="mute" style="margin:10px 6px 0"><b>Admin</b>: akses penuh, tim opsional. <b>Service Director</b>: melihat semua tim, mengubah jadwal tim yang dipilih; pilih “Semua tim” bila boleh mengubah semuanya. <b>Service Coordinator</b>: hanya mengisi nama pelayan di timnya.</p>' + dl('dlAnggota', unik(D.member.map(m => m.n))) + '<div class="aksi"><button class="tbl utama" type="submit">Simpan</button></div></form>', u ? '[name=nama]' : '[name=email]');
+    '</div><p class="mute" style="margin:10px 6px 0"><b>Admin</b>: akses penuh, tim opsional. <b>Service Director</b>: melihat semua tim, mengubah jadwal tim yang dipilih; pilih “Semua tim” bila boleh mengubah semuanya. <b>Service Coordinator</b>: mengisi nama pelayan di timnya. <b>Member</b>: hanya melihat.</p>' + dl('dlAnggota', unik(D.member.map(m => m.n))) + '<div class="aksi"><button class="tbl utama" type="submit">Simpan</button></div></form>', u ? '[name=nama]' : '[name=email]');
 }
 
 /* ---------- interaksi ---------- */
@@ -683,6 +685,14 @@ document.addEventListener('input', e => {
   if (e.target.matches('#fJadwal [name=k3],#fJadwal [name=k1]')) isiSaran();
   if (e.target.id === 'timR') lReminder(e.target.value);
   if (e.target.id === 'qT') { T.q = e.target.value; isiTukar(); }
+  if (e.target.id === 'saringUser') { const q = kecil(e.target.value); document.querySelectorAll('[data-a=user]').forEach(l => l.hidden = !l.dataset.t.includes(q)); }
+  if (e.target.matches('#fUser[data-baru="1"] [name=nama]')) { // isi peran dan tim dari database
+    const c = D.member.filter(m => kecil(m.n) === kecil(e.target.value)), f = e.target.form;
+    if (c.length && [...f.peran.options].some(o => o.value === c[0].p)) {
+      f.peran.value = c[0].p;
+      f.querySelectorAll('[name=tim]').forEach(t => { t.checked = c.some(m => kecil(m.t) === kecil(t.value)); });
+    }
+  }
   if (e.target.id === 'saringTim') { const q = kecil(e.target.value); document.querySelectorAll('.centang label').forEach(l => l.hidden = !l.dataset.t.includes(q)); }
 });
 document.addEventListener('submit', e => {

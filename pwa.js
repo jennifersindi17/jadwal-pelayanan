@@ -32,6 +32,13 @@ panggil = async function (aksi, data) {
     throw e;
   }
 };
+/* Service worker perlu token untuk mengambil isi notifikasi saat aplikasi tertutup. */
+const simpanAsli = simpan;
+simpan = function (t) {
+  simpanAsli(t);
+  if (!('caches' in window)) return;
+  caches.open('jp-sesi').then(c => t ? c.put('./__token', new Response(t)) : c.delete('./__token')).catch(() => {});
+};
 function bersih() {
   simpan(''); lokal.tulis(KUNCI.data, ''); sinkron = 0; luring = false;
   D = null; users = null; M = null; T = null;
@@ -74,11 +81,11 @@ layarMasuk = function (pesan) {
   $('.masuk').append(k);
 };
 AKSI.loginGoogle = (x, el) => mulaiLogin(el);
-AKSI.keluar = () => { bersih(); S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' }; layarMasuk(); };
+AKSI.keluar = () => { lepasPush(); bersih(); S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' }; layarMasuk(); };
 
 /* ---------- salinan offline: tampilkan dulu, segarkan di belakang layar ---------- */
 function simpanSalinan() {
-  const aman = { user: D.user, kolom: D.kolom, wajib: D.wajib, peran: D.peran,
+  const aman = { user: D.user, kolom: D.kolom, wajib: D.wajib, peran: D.peran, push: D.push,
     member: D.member.map(m => ({ n: m.n, t: m.t, p: m.p, g: m.g })), // nomor HP tidak disimpan di perangkat
     jadwal: D.jadwal.map(j => ({ b: j.b, h: j.h, d: j.d, mentah: j.mentah, v: j.v })) };
   sinkron = Date.now();
@@ -100,6 +107,7 @@ muat = async function (diam) {
     D = baru; dimuat = Date.now(); luring = false; olah(); simpanSalinan();
     if (!S.hari) pilihHariAwal();
     gambar();
+    sinkronPush();
     if (admin()) panggil('daftarUser').then(u => { users = u; if (S.hal === 'orang') gambar(); }).catch(() => {});
     return true;
   } catch (e) {
@@ -116,6 +124,7 @@ pasang = function (j) { pasangAsli(j); simpanSalinan(); };
 const gambarAsli = gambar;
 gambar = function () {
   gambarAsli();
+  pasangLonceng();
   if (!D || !luring) return;
   const d = new Date(sinkron), p = document.createElement('div');
   p.className = 'luring'; p.setAttribute('role', 'status');
@@ -128,8 +137,9 @@ addEventListener('offline', () => { if (D) { luring = true; gambar(); } });
 /* ---------- pemasangan ---------- */
 const orangAsli = hOrang;
 hOrang = function () {
-  if (standalone() || (!tawaranPasang && !iOS)) return orangAsli();
-  return orangAsli().replace('<button class="tbl" data-a="keluar">', () => '<button class="tbl utama" data-a="pasangApp" style="margin-bottom:8px">' + ik('tambah') + 'Pasang di HP ini</button><button class="tbl" data-a="keluar">');
+  const p = kartuPush(), h = orangAsli().replace('<button class="tbl" data-a="keluar">', () => p + '<button class="tbl" data-a="keluar">');
+  if (standalone() || (!tawaranPasang && !iOS)) return h;
+  return h.replace('<button class="tbl" data-a="keluar">', () => '<button class="tbl utama" data-a="pasangApp" style="margin-bottom:8px">' + ik('tambah') + 'Pasang di HP ini</button><button class="tbl" data-a="keluar">');
 };
 AKSI.pasangApp = async () => {
   if (tawaranPasang) { const t = tawaranPasang; tawaranPasang = null; await t.prompt(); return gambar(); }
@@ -139,11 +149,108 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); tawaranPasang
 addEventListener('appinstalled', () => { tawaranPasang = null; if (D) gambar(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------- notifikasi ---------- */
+const bisaPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+let statusPush = ''; // '', 'pasang', 'tidak', 'ditolak', 'mati', 'aktif'
+const langganan = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+
+async function cekPush() {
+  const lama = statusPush;
+  if (!bisaPush()) statusPush = iOS && !standalone() ? 'pasang' : 'tidak';
+  else if (Notification.permission === 'denied') statusPush = 'ditolak';
+  else {
+    const s = await langganan().catch(() => null);
+    statusPush = s && Notification.permission === 'granted' ? 'aktif' : 'mati';
+  }
+  if (statusPush !== lama && D && (S.hal === 'orang' || S.hal === 'saya') && !$('.lembar')) gambar();
+}
+const namaHp = () => (iOS ? 'iPhone/iPad' : /Android/.test(navigator.userAgent) ? 'Android' : 'Komputer') + (standalone() ? ' (aplikasi)' : ' (browser)');
+const keBytes = s => Uint8Array.from(atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function daftarkanPush() {
+  const pm = (await navigator.serviceWorker.ready).pushManager;
+  let s = await pm.getSubscription();
+  if (s && s.options.applicationServerKey) { // kunci server berganti: langganan lama tidak berlaku
+    const k = new Uint8Array(s.options.applicationServerKey), b = keBytes(D.push);
+    if (k.length !== b.length || k.some((x, i) => x !== b[i])) { await s.unsubscribe(); s = null; }
+  }
+  s = s || await pm.subscribe({ userVisibleOnly: true, applicationServerKey: keBytes(D.push) });
+  await panggil('pushDaftar', { endpoint: s.endpoint, perangkat: namaHp() });
+  lokal.tulis('jp_push', D.user.email + '|' + s.endpoint);
+}
+/** Akun berganti atau pendaftaran sebelumnya gagal: daftarkan ulang diam-diam. */
+async function sinkronPush() {
+  await cekPush();
+  if (statusPush !== 'aktif' || !D || !D.push) return;
+  const s = await langganan();
+  if (s && lokal.baca('jp_push', '') !== D.user.email + '|' + s.endpoint) daftarkanPush().catch(() => {});
+}
+function lepasPush() {
+  if (!bisaPush() || !lokal.baca('jp_push', '')) return;
+  const e = lokal.baca('jp_push', '').split('|')[1];
+  lokal.tulis('jp_push', '');
+  mintaServer('pushHapus', { endpoint: e }).catch(() => {}); // token masih dipakai sebelum dihapus
+  langganan().then(s => s && s.unsubscribe()).then(() => { statusPush = 'mati'; }).catch(() => {});
+}
+function kartuPush() {
+  if (!D.push || !statusPush || statusPush === 'tidak') return '';
+  const isi = {
+    pasang: '<small>Di iPhone, pasang dulu aplikasinya ke Layar Utama, lalu buka dari sana.</small>',
+    ditolak: '<small>Izin notifikasi diblokir. Aktifkan lagi dari pengaturan HP atau browser untuk aplikasi ini.</small>',
+    mati: '<small>Kabar jadwal baru, perubahan, dan pengingat H-3 serta H-1.</small><button class="tbl utama" data-a="pushNyala" style="margin-top:10px">' + ik('lonceng') + 'Aktifkan notifikasi</button>',
+    aktif: '<small>Aktif di perangkat ini.</small><div class="aksi" style="margin-top:10px"><button class="tbl" data-a="pushTes">Kirim tes</button><button class="tbl" data-a="pushMati">Matikan</button></div>'
+  }[statusPush];
+  return '<section class="panel gelap"><div class="barisan"><span class="bulat kecil' + (statusPush === 'aktif' ? ' aksen' : '') + '">' + ik('lonceng') + '</span><h2>Notifikasi</h2></div>' + isi + '</section>';
+}
+const tekan = async (el, kerja) => { el.disabled = true; try { await kerja(); } catch (e) { if (e.kode !== 'LOGIN') kabar(e.message || 'Tidak berhasil. Coba lagi.'); } if (el.isConnected) el.disabled = false; };
+AKSI.pushNyala = (x, el) => tekan(el, async () => {
+  const izin = await Notification.requestPermission(); // harus dari ketukan pengguna
+  if (izin === 'granted') {
+    try { await daftarkanPush(); } catch (e) { if (e.kode) throw e; throw new Error('Perangkat ini tidak bisa mendaftar notifikasi. Coba lagi atau pakai Chrome.'); }
+    kabar('Notifikasi aktif.');
+  }
+  await cekPush();
+});
+AKSI.pushTes = (x, el) => tekan(el, async () => { await panggil('pushTes', { endpoint: (await langganan()).endpoint }); kabar('Tes dikirim. Tunggu beberapa detik.'); });
+AKSI.pushMati = (x, el) => tekan(el, async () => {
+  const s = await langganan();
+  if (s) { await panggil('pushHapus', { endpoint: s.endpoint }); await s.unsubscribe(); }
+  lokal.tulis('jp_push', ''); kabar('Notifikasi dimatikan di perangkat ini.'); await cekPush();
+});
+
+function pasangLonceng() {
+  if (!D || (S.hal !== 'rumah' && S.hal !== 'saya')) return;
+  const b = document.createElement('button'), n = D.notifBaru || 0;
+  b.className = 'bulat lonceng'; b.dataset.a = 'notif';
+  b.setAttribute('aria-label', n ? n + ' notifikasi baru' : 'Notifikasi');
+  b.innerHTML = ik('lonceng') + (n ? '<i>' + (n > 9 ? '9+' : n) + '</i>' : '');
+  const cari = $('.top button'); cari.before(b);
+  if (S.hal === 'saya' && statusPush === 'mati' && D.push) $('.top').insertAdjacentHTML('afterend', '<button class="banner" data-a="pushNyala"><span class="ic">' + ik('lonceng') + '</span><b>Aktifkan notifikasi jadwal</b>' + ik('kanan') + '</button>');
+  if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+const fWaktu = w => { const d = w.slice(0, 10); return (d === hariIni() ? 'Hari ini' : d === geser(hariIni(), -1) ? 'Kemarin' : fTgl(d)) + ', ' + w.slice(11, 16).replace(':', '.'); };
+AKSI.notif = async () => {
+  lembar(judulL('Notifikasi') + '<div id="nIsi"><div class="hampa">Memuat…</div></div>');
+  try {
+    const a = await panggil('notif', { tandai: true });
+    if (!$('#nIsi')) return;
+    $('#nIsi').innerHTML = a.length ? '<div class="daftar">' + a.map(n => '<div class="item gelap notifI' + (n.baca ? '' : ' baru') + '"><span class="isi"><small>' + esc(fWaktu(n.waktu)) + '</small><h3>' + esc(n.judul) + '</h3><p>' + esc(n.isi) + '</p></span></div>').join('') + '</div>'
+      : '<div class="hampa">Belum ada notifikasi. Kabar jadwal baru dan pengingat akan muncul di sini.</div>';
+    D.notifBaru = 0; gambar();
+  } catch (e) { if ($('#nIsi')) $('#nIsi').innerHTML = '<div class="salah">' + esc(e.message) + '</div>'; }
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+  if (!D) return;
+  if (e.data === 'notif-baru') muat(true);
+  if (e.data === 'buka-notif') AKSI.notif();
+});
+
 /* ---------- mulai ---------- */
 {
   const h = new URLSearchParams(location.hash.slice(1)), hal = new URLSearchParams(location.search).get('hal');
   if (['jadwal', 'saya', 'tim'].includes(hal)) S.hal = hal;
+  if (hal === 'notif') { S.hal = 'saya'; history.replaceState(null, '', location.pathname); }
   if (h.has('id_token') || h.has('error')) selesaiLogin(h);
-  else if (token) muat();
+  else if (token) { simpan(token); muat().then(() => { if (hal === 'notif' && D) AKSI.notif(); }); }
   else layarMasuk();
 }

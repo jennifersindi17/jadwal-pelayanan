@@ -3,3 +3,9 @@ body{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
 .app{padding-top:calc(env(safe-area-inset-top) + 16px)}
 .luring{position:sticky;top:env(safe-area-inset-top);z-index:9;background:var(--peri);color:var(--ink);border-radius:14px;padding:7px 12px;margin-bottom:10px;font-size:13px;font-weight:600}
 @media(min-width:900px){.app{padding-top:22px}}
+.top{gap:8px}.top h1{flex:1}
+.lonceng{position:relative}
+.lonceng i{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--pink);color:var(--ink);font:700 11px/19px Urbanist,sans-serif;text-align:center}
+.notifI p{white-space:pre-line;font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.notifI.baru{border-color:var(--ungu)}
+.panel.gelap small{margin-top:8px}
