@@ -208,6 +208,15 @@ button.item:hover,.item button.bukaR:hover h3{background:var(--redup)}
 .kepalaP .pilih{display:flex;align-items:center;gap:8px;font-size:14px}
 .kepalaP .pilih svg{width:17px;height:17px;color:var(--aksen)}
 
+/* ulang tahun */
+.ultah.kini{background:var(--redup)}
+.ultah.kini small{color:var(--text)}
+.ucap{display:flex;align-items:center;gap:6px;height:38px;font-size:13.5px;padding:0 13px 0 10px;box-shadow:none;text-decoration:none;color:var(--text);flex:none}
+.ucap.utamaP{color:var(--ink);font-size:13.5px;padding:0 13px 0 10px}
+.ucap svg{width:17px;height:17px;color:inherit!important}
+.kecilH{padding:13px 14px;font-size:14px;text-align:left}
+.agt .ultahA{color:var(--aksen);display:block}
+
 /* cuti */
 .lajur{max-width:680px}
 .kCuti{padding:12px 14px}
