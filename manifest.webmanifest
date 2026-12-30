@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Jadwal Pelayanan",
-  "short_name": "Jadwal",
+  "name": "Service Schedule",
+  "short_name": "Schedule",
   "description": "Service schedule for Service Production JKT",
   "lang": "en",
   "start_url": "./",

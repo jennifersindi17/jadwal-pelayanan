@@ -201,7 +201,7 @@ function pilihHariAwal() {
 function layarMasuk(pesan) {
   const g = '<svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.500c0-1.600-.100-2.800-.400-4H24v7.500h12c-.200 2-1.500 5-4.500 7l6.900 5.300C42.500 36.600 45 31.200 45 24.500z"/><path fill="#34A853" d="M24 46c5.900 0 10.900-2 14.400-5.300L31.500 35.300c-1.800 1.300-4.300 2.200-7.500 2.200-5.800 0-10.700-3.800-12.400-9.100l-7.100 5.500C8 41 15.400 46 24 46z"/><path fill="#FBBC05" d="M11.600 28.400a13.600 13.600 0 0 1 0-8.800l-7.100-5.500a22 22 0 0 0 0 19.800z"/><path fill="#EA4335" d="M24 10.500c4.100 0 6.900 1.800 8.500 3.300l6.200-6C34.900 4.200 29.900 2 24 2 15.400 2 8 7 4.500 14.100l7.100 5.500C13.300 14.300 18.200 10.500 24 10.500z"/></svg>';
   const f = [['saya', 'My schedule', 'See when and in which position you serve.'], ['tukar', 'Swap without conflicts', 'Find a teammate who is free on the same date.'], ['lonceng', 'Reminders', 'New schedules and changes for you.']];
-  $('#akar').innerHTML = '<main class="masuk"><div class="hero" aria-hidden="true"></div><p class="eyebrow">SPRO JJB</p><h1>Jadwal Pelayanan</h1>' +
+  $('#akar').innerHTML = '<main class="masuk"><div class="hero" aria-hidden="true"></div><p class="eyebrow">SPRO JJB</p><h1>Service Schedule</h1>' +
     '<ul class="fitur">' + f.map(x => '<li>' + ik(x[0]) + '<b>' + x[1] + '</b><span>' + x[2] + '</span></li>').join('') + '</ul>' +
     (pesan ? '<div class="salah" role="alert">' + esc(pesan) + '</div>' : '') +
     (BOOT.authUrl ? '<a class="tbl putih" target="_top" href="' + esc(BOOT.authUrl) + '">' + g + 'Sign in with Google</a>' : '') +
@@ -451,7 +451,7 @@ function lUltah() {
   const a = ultahTim(), ada = new Set(a.map(x => kecil(x.n)).concat(kecil(D.user.nama)));
   const kosong = [...new Map(timku().flatMap(t => { const g = anggotaTim(t); return g.db ? g.a : []; }).filter(m => !ada.has(kecil(m.n))).map(m => [kecil(m.n), m.n])).values()];
   lembar(judulL('Team Birthdays', esc(timku().map(pendekTim).join(', '))) + (a.length ? '<div class="daftar">' + a.map(barisUltah).join('') + '</div>' : '<div class="hampa">No birthdays added yet.</div>') +
-    (kosong.length ? '<h2 class="sub">Not set yet <span>' + byk(kosong.length, 'person', 'people') + '</span></h2><p class="mute ketT">' + esc(kosong.map(n => rapi(kecil(n))).join(', ')) + '</p><a class="tbl" target="_blank" rel="noopener" href="' + esc('https://wa.me/?text=' + encodeURIComponent('Shalom semua! Mohon isi tanggal lahir di aplikasi Jadwal Pelayanan ya: buka ' + LINK_APP + ', masuk, lalu buka Profile > Birthday > Edit. Terima kasih!')) + '">' + ik('pesan') + 'Ask in the WA group</a>' : ''));
+    (kosong.length ? '<h2 class="sub">Not set yet <span>' + byk(kosong.length, 'person', 'people') + '</span></h2><p class="mute ketT">' + esc(kosong.map(n => rapi(kecil(n))).join(', ')) + '</p><a class="tbl" target="_blank" rel="noopener" href="' + esc('https://wa.me/?text=' + encodeURIComponent('Shalom semua! Mohon isi tanggal lahir di aplikasi Service Schedule ya: buka ' + LINK_APP + ', masuk, lalu buka Profile > Birthday > Edit. Terima kasih!')) + '">' + ik('pesan') + 'Ask in the WA group</a>' : ''));
 }
 const pilihUltah = (u, mati) => '<div class="dua"><label><span>Birth date</span><select name="uh"' + (mati ? ' disabled' : '') + '><option value="">Day</option>' + Array.from({ length: 31 }, (x, i) => ('0' + (i + 1)).slice(-2)).map(h => '<option value="' + h + '"' + (u && u.slice(3) === h ? ' selected' : '') + '>' + +h + '</option>').join('') + '</select></label>' +
   '<label><span>Birth month</span><select name="ub"' + (mati ? ' disabled' : '') + '><option value="">Month</option>' + BULAN.map((b, i) => { const k = ('0' + (i + 1)).slice(-2); return '<option value="' + k + '"' + (u && u.slice(0, 2) === k ? ' selected' : '') + '>' + b + '</option>'; }).join('') + '</select></label></div>';
@@ -537,7 +537,7 @@ const DAFTAR_PERAN = [['Admin', 'Admin', 'Full access'], ['PIC CPro', 'PIC CPro'
 const fHp = n => { if (!n) return ''; const x = n.startsWith('62') ? '0' + n.slice(2) : '+' + n; return x[0] === '0' ? x.replace(/^(\d{4})(\d{4})(\d+)$/, '$1-$2-$3') : x; };
 const bisaHp = () => users.some(u => 'hp' in u); // server lama belum mengenal No HP
 const LINK_APP = 'https://jennifersindi17.github.io/jadwal-pelayanan/';
-const waUndang = u => 'https://wa.me/' + u.hp + '?text=' + encodeURIComponent('Shalom ' + rapi(kecil(u.nama)) + '!\n\nKamu sudah terdaftar di aplikasi Jadwal Pelayanan. Caranya:\n1. Buka ' + LINK_APP + '\n2. Tekan Sign in with Google\n3. Pilih akun ' + u.email + '\n\nDi sana kamu bisa melihat jadwal pelayananmu. Terima kasih, Tuhan Yesus memberkati!');
+const waUndang = u => 'https://wa.me/' + u.hp + '?text=' + encodeURIComponent('Shalom ' + rapi(kecil(u.nama)) + '!\n\nKamu sudah terdaftar di aplikasi Service Schedule. Caranya:\n1. Buka ' + LINK_APP + '\n2. Tekan Sign in with Google\n3. Pilih akun ' + u.email + '\n\nDi sana kamu bisa melihat jadwal pelayananmu. Terima kasih, Tuhan Yesus memberkati!');
 const akunSendiri = u => kecil(u.email) === kecil(D.user.email);
 function barisUser(u) {
   const login = u.asal !== 'app' ? '' : u.login ? 'Last sign-in ' + fTgl(u.login.slice(0, 10)).split(', ')[1] : 'Never signed in';

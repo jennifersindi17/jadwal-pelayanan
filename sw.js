@@ -1,6 +1,6 @@
 importScripts('config.js');
 // Naikkan angka versi setiap kali berkas aplikasi berubah.
-const VERSI = 'jadwal-v25';
+const VERSI = 'jadwal-v26';
 const BERKAS = ['./', 'tema.js', 'style.css', 'pwa.css', 'app.js', 'pwa.js', 'config.js', 'manifest.webmanifest', 'fonts/inter.woff2', 'icons/hero.jpg', 'icons/icon-192.png', 'icons/badge-96.png'];
 
 self.addEventListener('install', e => {
@@ -40,7 +40,7 @@ async function tampilkan() {
     const baru = (await r.json()).data.filter(x => !x.baca);
     n = baru[0]; jumlah = baru.length;
   } catch (err) { /* tetap tampilkan pesan umum: iOS mewajibkan setiap push terlihat */ }
-  await self.registration.showNotification(n ? n.judul : 'Jadwal Pelayanan', {
+  await self.registration.showNotification(n ? n.judul : 'Service Schedule', {
     body: n ? n.isi + (jumlah > 1 ? '\n+' + (jumlah - 1) + ' notifikasi lain' : '') : 'Ada kabar baru tentang jadwal Anda.',
     icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'jadwal', renotify: true, lang: 'id'
   });

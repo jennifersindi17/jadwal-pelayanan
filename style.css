@@ -407,7 +407,7 @@ input:read-only{color:var(--mute)}
   .panelT{display:block;background:var(--panel);border:1px solid var(--line);box-shadow:var(--bayang);border-radius:22px;padding:16px 18px 18px;min-width:0}
   .panelT .daftar,.panelT .agt{box-shadow:none}
   .nav{left:0;top:0;bottom:0;transform:none;width:204px;border-radius:0;border-width:0 1px 0 0;border-color:var(--line);box-shadow:none;flex-direction:column;gap:3px;padding:22px 12px}
-  .nav::before{content:"Jadwal Pelayanan";font-weight:600;font-size:16px;letter-spacing:-.03em;padding:4px 12px 16px}
+  .nav::before{content:"Service Schedule";font-weight:600;font-size:16px;letter-spacing:-.03em;padding:4px 12px 16px}
   .nav button{flex:none;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:flex-start;gap:11px;padding:0 12px;font-size:14.5px;letter-spacing:-.01em}
   .nav button:not([aria-current]):hover{background:var(--redup)}
   .tirai{align-items:stretch;justify-content:flex-end;padding:0}
