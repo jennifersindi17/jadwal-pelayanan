@@ -223,7 +223,7 @@ function hRumah() {
     '<h1 class="serif sambut">Shalom, ' + esc(rapi(kecil(D.user.nama || 'rekan')).split(' ')[0]) + '</h1><p>' + (a.length ? a.length + ' ibadah ' + ({ minggu: 'minggu ini', bulan: 'tersisa bulan ini', tim: 'mendatang untuk tim Anda', semua: 'mendatang' })[S.rentang] : 'Jadwal pelayanan') + '</p>' +
     '<div class="pil">' + pil.map(p => '<button data-a="rentang" data-x="' + p[0] + '" aria-pressed="' + (S.rentang === p[0]) + '">' + p[1] + '</button>').join('') + '</div>' +
     (urus.length ? '<button class="banner" data-a="belum"><span class="ic">' + ik('bendera') + '</span><b>' + urus.length + ' jadwal belum lengkap</b>' + ik('kanan') + '</button>' : '') +
-    (a.length ? '<div class="rel">' + a.slice(0, 20).map(kBesar).join('') + '</div>'
+    bannerWa() + (a.length ? '<div class="rel">' + a.slice(0, 20).map(kBesar).join('') + '</div>'
       : '<div class="hampa">Tidak ada jadwal ' + ({ minggu: 'tersisa minggu ini', bulan: 'tersisa bulan ini', tim: 'mendatang untuk tim Anda', semua: 'mendatang' })[S.rentang] + '.</div>') +
     (depan.length ? '<h2 class="sub">Tanggal berikutnya</h2><div class="kisi">' + depan.map(([d, x]) =>
       '<button class="kartu mini s-' + stKelompok(x) + '" data-a="keHari" data-x="' + d + '"><h3>' + fTgl(d) + '</h3>' + panah + '<small>' + x.length + ' ibadah</small><span class="st">' + hitung(x).lengkap + '/' + x.length + ' lengkap</span></button>').join('') + '</div>' : '');
@@ -296,7 +296,7 @@ function hTim() {
   return '<header class="top"><h1>Tim pelayanan</h1><button class="bulat" data-a="cari" aria-label="Cari">' + ik('cari') + '</button></header>' + pilGL() +
     '<div class="belah"><section class="panel">' + kepalaBulan() + (a.length ? '<div class="donat"><ul>' + Object.keys(h).map(s => '<li><i class="s-' + s + '"></i>' + STATUS[s] + '<b class="num">' + h[s] + '</b></li>').join('') +
       '</ul><div class="gbr"><svg viewBox="0 0 100 100" width="100%" style="transform:rotate(-90deg)" aria-hidden="true"><circle cx="50" cy="50" r="32" fill="#1a1e1e"/>' + busur + '</svg><div><strong class="num">' + a.length + '</strong><small class="mute">ibadah</small></div></div></div>' : '<p class="mute" style="margin-top:16px">Belum ada jadwal di bulan ini.</p>') + '</section>' +
-    '<section>' + (timReminder().length ? '<button class="banner" data-a="reminder"><span class="ic">' + ik('lonceng') + '</span><b>Kirim reminder bulanan</b>' + ik('kanan') + '</button>' : '') + (tim.length ? '<h2 class="sub" style="margin-top:4px">Tim bertugas <span>' + tim.length + ' tim</span></h2><div class="kisi">' + tim.map(([n, x]) =>
+    '<section>' + bannerWa() + (timReminder().length ? '<button class="banner" data-a="reminder"><span class="ic">' + ik('lonceng') + '</span><b>Kirim reminder bulanan</b>' + ik('kanan') + '</button>' : '') + (tim.length ? '<h2 class="sub" style="margin-top:4px">Tim bertugas <span>' + tim.length + ' tim</span></h2><div class="kisi">' + tim.map(([n, x]) =>
       '<button class="kartu mini s-' + stKelompok(x) + '" data-a="timDetail" data-x="' + esc(n) + '"><h3>' + esc(pendekTim(n)) + '</h3>' + panah + '<small>' + (timSaya(n) ? 'Tim saya · ' : '') + x.length + ' jadwal</small><span class="st">' + STATUS[stKelompok(x)] + '</span></button>').join('') + '</div>' : '') + '</section></div>';
 }
 
@@ -554,6 +554,47 @@ function lTemplate() {
     '<button class="tbl utama" data-a="simpanTpl">Simpan template</button><div class="aksi" style="margin-top:8px"><button class="tbl" data-a="reminder">' + ik('kiriK') + 'Kembali</button><button class="tbl" data-a="bawaanTpl">Pakai bawaan</button></div>', '#tpl');
 }
 
+/* ---------- antrean pesan WhatsApp ---------- */
+let W = null; // { data, q, semua }
+const orangWa = () => [...kelompok(W.data, x => kecil(x.nama))].map(([n, x]) => ({ n: n, nama: x[0].nama, tim: x[0].tim, x: x, push: x[0].push }));
+function pesanWa(o) {
+  return 'Shalom ' + rapi(kecil(o.nama)) + '!\n\n' + o.x.map(x => '*' + x.judul + '*\n' + x.isi).join('\n\n') +
+    '\n\nMohon balas pesan ini untuk konfirmasi. Kalau berhalangan, kabari secepatnya ya. Terima kasih, Tuhan Yesus memberkati!';
+}
+async function lWa() {
+  if (!W) {
+    lembar(judulL('Pesan WA') + '<div class="hampa">Memuat…</div>');
+    try { W = { data: await panggil('wa'), q: '', semua: false }; }
+    catch (e) { if (e.kode !== 'LOGIN') lembar(judulL('Pesan WA') + '<div class="salah">' + esc(e.message) + '</div>'); return; }
+    if (!$('.lembar')) { W = null; return; }
+  }
+  const a = orangWa(), push = a.filter(o => o.push).length;
+  lembar(judulL('Pesan WA', 'Kabar jadwal baru, perubahan, dan pengingat yang belum dikirim.') +
+    (a.length > 6 ? '<input id="qW" type="search" placeholder="Saring nama atau tim" aria-label="Saring nama atau tim" autocomplete="off" value="' + esc(W.q) + '">' : '') +
+    (push ? '<div class="pil pilT" style="margin-top:8px"><button data-a="waSemua" aria-pressed="' + W.semua + '">Tampilkan juga yang sudah dapat notifikasi (' + push + ')</button></div>' : '') + '<div id="hW"></div>');
+  isiWa();
+}
+function isiWa() {
+  const q = kecil(W.q), a = orangWa().filter(o => (W.semua || !o.push) && (!q || o.n.includes(q) || kecil(o.tim).includes(q)));
+  $('#hW').innerHTML = a.length ? '<h2 class="sub">Menunggu <span>' + a.length + ' orang</span></h2><div class="daftar">' + a.slice(0, 60).map(o =>
+    '<div class="item gelap"><button class="bukaR" data-a="waLihat" data-n="' + esc(o.n) + '"><span class="ava">' + esc(inisial(o.nama)) + '</span><span class="isi"><h3>' + esc(o.nama) + '</h3>' +
+      o.x.map(x => '<small>' + esc(x.judul) + ': ' + esc(x.isi.split('\n')[0]) + (x.isi.includes('\n') ? ' …' : '') + '</small>').join('') + (D.hp.get(o.n) ? '' : '<small class="bentrok">Belum ada nomor HP</small>') + '</span></button>' +
+      '<a class="bulat kecil kirimR' + (D.hp.get(o.n) ? ' aksen' : '') + '" target="_blank" rel="noopener" data-a="waKirim" data-n="' + esc(o.n) + '" href="' + esc(waUrl(pesanWa(o), o.n)) + '" aria-label="Kirim WhatsApp ke ' + esc(o.nama) + '" title="Kirim WhatsApp">' + ik('pesan') + '</a></div>').join('') + '</div>' +
+    (a.length > 60 ? '<p class="mute ketT">Menampilkan 60 dari ' + a.length + '.</p>' : '') +
+    '<button class="tbl" data-a="waBersih" style="margin-top:10px">' + (q ? 'Lewati ' + a.length + ' hasil saringan ini' : 'Lewati semua') + '</button>'
+    : '<div class="hampa" style="margin-top:8px">' + (q ? 'Tidak ditemukan.' : 'Tidak ada pesan yang menunggu. Perubahan jadwal muncul di sini dalam beberapa menit.') + '</div>';
+}
+/** Tandai di server supaya Admin, SD, atau SC lain tidak mengirim pesan yang sama. */
+function selesaiWa(orang, lewati) {
+  const id = orang.flatMap(o => o.x.map(x => x.id)), s = new Set(id);
+  W.data = W.data.filter(x => !s.has(x.id));
+  D.waBaru = orangWa().filter(o => !o.push).length;
+  gambar();
+  return panggil('waTandai', { id: id, lewati: !!lewati }).catch(e => { if (e.kode !== 'LOGIN') kabar('Tanda belum tersimpan: ' + e.message); });
+}
+const cariWa = n => orangWa().find(o => o.n === n);
+const bannerWa = () => D.waBaru ? '<button class="banner" data-a="wa"><span class="ic">' + ik('pesan') + '</span><b>' + D.waBaru + ' orang menunggu pesan WA</b>' + ik('kanan') + '</button>' : '';
+
 /* ---------- form jadwal ---------- */
 const opsi = (a, pilih) => a.map(x => '<option' + (x === pilih ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
 const dl = (id, a) => '<datalist id="' + id + '">' + a.map(x => '<option value="' + esc(x) + '"></option>').join('') + '</datalist>';
@@ -634,6 +675,20 @@ const AKSI = {
   tabT: x => { T.tab = x; lTukar(T.j.b, T.n); },
   semuaT: () => { T.semua = !T.semua; lTukar(T.j.b, T.n); },
   pilihT: (x, el) => lPilih(el.dataset.n, x),
+  wa: () => { W = null; lWa(); },
+  waKembali: () => lWa(),
+  waSemua: () => { W.semua = !W.semua; lWa(); },
+  waLihat: (x, el) => {
+    const o = cariWa(el.dataset.n); T = { j: { b: 0 }, n: '', pesan: pesanWa(o) };
+    lembar(judulL(esc(o.nama), esc(o.tim)) + '<p class="pesanT">' + esc(T.pesan) + '</p><a class="tbl utama" target="_blank" rel="noopener" data-a="waKirim" data-n="' + esc(o.n) + '" href="' + esc(waUrl(T.pesan, o.n)) + '">Kirim lewat WhatsApp</a><p class="mute ketT">' + ketWa(o.n) + '</p>' +
+      '<div class="aksi"><button class="tbl" data-a="waKembali">' + ik('kiriK') + 'Kembali</button><button class="tbl" data-a="salin">' + ik('salin') + 'Salin</button><button class="tbl" data-a="waLewati" data-n="' + esc(o.n) + '">Lewati</button></div>');
+  },
+  waKirim: (x, el) => { const o = cariWa(el.dataset.n); setTimeout(() => { if (o && W) { selesaiWa([o]); if ($('.lembar')) { const y = $('.lembar').scrollTop; lWa(); $('.lembar').scrollTop = y; } } }, 300); },
+  waLewati: (x, el) => { selesaiWa([cariWa(el.dataset.n)], true); lWa(); },
+  waBersih: (x, el) => {
+    if (!el.dataset.yakin) { el.dataset.yakin = 1; el.textContent = 'Tekan sekali lagi, pesan tidak akan dikirim'; return; }
+    const q = kecil(W.q); selesaiWa(orangWa().filter(o => (W.semua || !o.push) && (!q || o.n.includes(q) || kecil(o.tim).includes(q))), true); W.q = ''; lWa();
+  },
   reminder: x => lReminder(x),
   bulanR: x => { const p = M.bulan.split('-'); M.bulan = iso(new Date(+p[0], p[1] - 1 + +x, 1)).slice(0, 7); lReminder(); },
   grupR: () => lPesan('Pesan grup', esc(M.tim) + ' · ' + namaBulan(M.bulan), pesanGrup()),
@@ -662,7 +717,7 @@ const AKSI = {
   tutup: () => tutupLembar(),
   segar: () => { kabar('Memuat ulang…'); muat(true).then(() => D && kabar('Data sudah terbaru.')); },
   muatUlang: () => muat(),
-  keluar: () => { simpan(''); D = null; users = null; M = null; T = null; S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' }; layarMasuk(); },
+  keluar: () => { simpan(''); D = null; users = null; M = null; T = null; W = null; S = { hal: 'rumah', rentang: 'minggu', waktu: 'depan', gl: '', bulan: '', hari: '' }; layarMasuk(); },
   loginSesi: async (x, el) => { el.disabled = true; try { simpan((await panggil('loginSesi')).token); muat(); } catch (e) { if (e.kode !== 'LOGIN') layarMasuk(e.message); } },
   hapus: (x, el) => {
     if (!el.dataset.yakin) { el.dataset.yakin = 1; el.textContent = 'Tekan sekali lagi untuk menghapus'; return; }
@@ -687,6 +742,7 @@ document.addEventListener('input', e => {
   if (e.target.matches('#fJadwal [data-nama],#fJadwal [name=k0]')) cekForm();
   if (e.target.matches('#fJadwal [name=k3],#fJadwal [name=k1]')) isiSaran();
   if (e.target.id === 'timR') lReminder(e.target.value);
+  if (e.target.id === 'qW') { W.q = e.target.value; isiWa(); }
   if (e.target.id === 'qT') { T.q = e.target.value; isiTukar(); }
   if (e.target.id === 'saringUser') { const q = kecil(e.target.value); document.querySelectorAll('[data-a=user]').forEach(l => l.hidden = !l.dataset.t.includes(q)); }
   if (e.target.matches('#fUser[data-baru="1"] [name=nama]')) { // isi peran dan tim dari database

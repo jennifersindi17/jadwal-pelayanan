@@ -226,6 +226,7 @@ input:read-only{color:var(--mute)}
 .asalT>b{font-weight:600}
 .ganti{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
 .ganti svg{color:var(--aksen)}
+#hW .daftar{margin-bottom:0}
 .lembar .pilT{margin-bottom:4px}
 .ketT{font-size:13px;margin:4px 4px 8px}
 #hT{display:grid;gap:8px;margin-top:8px}
