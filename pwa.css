@@ -1,11 +1,11 @@
 @font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(fonts/inter.woff2) format("woff2")}
-@font-face{font-family:"Instrument Serif";font-display:swap;src:url(fonts/instrument-serif.woff2) format("woff2")}
 body{overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent}
-.app{padding-top:calc(env(safe-area-inset-top) + 16px)}
-.luring{position:sticky;top:env(safe-area-inset-top);z-index:9;background:#3a2c12;color:#f3d9a6;border:1px solid #e2b76555;border-radius:14px;padding:7px 12px;margin-bottom:10px;font-size:13px;font-weight:600}
-@media(min-width:900px){.app{padding-top:22px}}
+.app{padding-top:calc(env(safe-area-inset-top) + 12px)}
+.luring{position:sticky;top:env(safe-area-inset-top);z-index:9;background:var(--padat);color:var(--setengah);border:1px solid var(--setengah);border-radius:13px;padding:6px 12px;margin-bottom:8px;font-size:13px;font-weight:600}
+@media(min-width:900px){.app{padding-top:20px}}
 .lonceng{position:relative}
-.lonceng i{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--aksen2);color:var(--ink);font:700 11px/19px var(--sans);text-align:center}
+.lonceng i{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--bola);color:#fff;font:700 11px/19px var(--sans);text-align:center}
 .notifI p{white-space:pre-line;font-size:14px;margin-top:2px;overflow-wrap:anywhere}
-.notifI.baru{border-color:var(--aksen)}
-.panel.gelap small{margin-top:8px}
+.notifI.baru{background:var(--redup)}
+/* iPhone yang dipasang sebelum ada mode terang: tulisan jam di atas layar tetap putih, jadi latarnya digelapkan. */
+@media(display-mode:standalone){html[data-tema=terang] body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);background:#3a3f47;z-index:30}}

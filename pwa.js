@@ -139,7 +139,7 @@ const orangAsli = hOrang;
 hOrang = function () {
   const p = kartuPush(), h = orangAsli().replace('<button class="tbl" data-a="keluar">', () => p + '<button class="tbl" data-a="keluar">');
   if (standalone() || (!tawaranPasang && !iOS)) return h;
-  return h.replace('<button class="tbl" data-a="keluar">', () => '<button class="tbl utama" data-a="pasangApp" style="margin-bottom:8px">' + ik('tambah') + 'Pasang di HP ini</button><button class="tbl" data-a="keluar">');
+  return h.replace('<button class="tbl" data-a="keluar">', () => '<button class="tbl utama" data-a="pasangApp" style="margin-bottom:8px">' + ik('tambah') + 'Pasang aplikasi</button><button class="tbl" data-a="keluar">');
 };
 AKSI.pasangApp = async () => {
   if (tawaranPasang) { const t = tawaranPasang; tawaranPasang = null; await t.prompt(); return gambar(); }
@@ -197,10 +197,10 @@ function kartuPush() {
   const isi = {
     pasang: '<small>Di iPhone, pasang dulu aplikasinya ke Layar Utama, lalu buka dari sana.</small>',
     ditolak: '<small>Izin notifikasi diblokir. Aktifkan lagi dari pengaturan HP atau browser untuk aplikasi ini.</small>',
-    mati: '<small>Kabar jadwal baru, perubahan, dan pengingat H-3 serta H-1.</small><button class="tbl utama" data-a="pushNyala" style="margin-top:10px">' + ik('lonceng') + 'Aktifkan notifikasi</button>',
-    aktif: '<small>Aktif di perangkat ini.</small><div class="aksi" style="margin-top:10px"><button class="tbl" data-a="pushTes">Kirim tes</button><button class="tbl" data-a="pushMati">Matikan</button></div>'
+    mati: '<small>Kabar jadwal baru, perubahan, dan pengingat H-3 serta H-1.</small><button class="tbl utama" data-a="pushNyala" style="margin-top:8px">' + ik('lonceng') + 'Aktifkan notifikasi</button>',
+    aktif: '<small>Aktif di perangkat ini.</small><div class="aksi" style="margin-bottom:0"><button class="tbl" data-a="pushTes">Kirim tes</button><button class="tbl" data-a="pushMati">Matikan</button></div>'
   }[statusPush];
-  return '<section class="panel gelap"><div class="barisan"><span class="bulat kecil' + (statusPush === 'aktif' ? ' aksen' : '') + '">' + ik('lonceng') + '</span><h2>Notifikasi</h2></div>' + isi + '</section>';
+  return '<section class="panel"><div class="barisan"><span class="bulat kecil' + (statusPush === 'aktif' ? ' aksen' : '') + '">' + ik('lonceng') + '</span><h2>Notifikasi</h2></div>' + isi + '</section>';
 }
 const tekan = async (el, kerja) => { el.disabled = true; try { await kerja(); } catch (e) { if (e.kode !== 'LOGIN') kabar(e.message || 'Tidak berhasil. Coba lagi.'); } if (el.isConnected) el.disabled = false; };
 AKSI.pushNyala = (x, el) => tekan(el, async () => {
@@ -224,9 +224,8 @@ function pasangLonceng() {
   b.className = 'bulat lonceng'; b.dataset.a = 'notif';
   b.setAttribute('aria-label', n ? n + ' notifikasi baru' : 'Notifikasi');
   b.innerHTML = ik('lonceng') + (n ? '<i>' + (n > 9 ? '9+' : n) + '</i>' : '');
-  const ka = $('.top.beranda .ka');
-  if (ka) $('.top.beranda .ki').append(b); else $('.top button').before(b);
-  if (S.hal === 'saya' && statusPush === 'mati' && D.push) $('.top').insertAdjacentHTML('afterend', '<button class="banner" data-a="pushNyala"><span class="ic">' + ik('lonceng') + '</span><b>Aktifkan notifikasi jadwal</b>' + ik('kanan') + '</button>');
+  $('.top .alat').prepend(b);
+  if (S.hal === 'saya' && statusPush === 'mati' && D.push) $('.top').insertAdjacentHTML('afterend', '<button class="banner" data-a="pushNyala"><span class="ic">' + ik('lonceng') + '</span><b>Aktifkan notifikasi jadwal</b>' + ik('kananK') + '</button>');
   if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
 }
 const fWaktu = w => { const d = w.slice(0, 10); return (d === hariIni() ? 'Hari ini' : d === geser(hariIni(), -1) ? 'Kemarin' : fTgl(d)) + ', ' + w.slice(11, 16).replace(':', '.'); };
@@ -235,7 +234,7 @@ AKSI.notif = async () => {
   try {
     const a = await panggil('notif', { tandai: true });
     if (!$('#nIsi')) return;
-    $('#nIsi').innerHTML = a.length ? '<div class="daftar">' + a.map(n => '<div class="item gelap notifI' + (n.baca ? '' : ' baru') + '"><span class="isi"><small>' + esc(fWaktu(n.waktu)) + '</small><h3>' + esc(n.judul) + '</h3><p>' + esc(n.isi) + '</p></span></div>').join('') + '</div>'
+    $('#nIsi').innerHTML = a.length ? '<div class="daftar">' + a.map(n => '<div class="item notifI' + (n.baca ? '' : ' baru') + '"><span class="isi"><small>' + esc(fWaktu(n.waktu)) + '</small><h3>' + esc(n.judul) + '</h3><p>' + esc(n.isi) + '</p></span></div>').join('') + '</div>'
       : '<div class="hampa">Belum ada notifikasi. Kabar jadwal baru dan pengingat akan muncul di sini.</div>';
     D.notifBaru = 0; gambar();
   } catch (e) { if ($('#nIsi')) $('#nIsi').innerHTML = '<div class="salah">' + esc(e.message) + '</div>'; }
