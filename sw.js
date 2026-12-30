@@ -1,5 +1,5 @@
 // Naikkan angka versi setiap kali berkas aplikasi berubah.
-const VERSI = 'jadwal-v2';
+const VERSI = 'jadwal-v3';
 const BERKAS = ['./', 'style.css', 'pwa.css', 'app.js', 'pwa.js', 'config.js', 'manifest.webmanifest', 'fonts/urbanist.woff2', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {
@@ -17,7 +17,8 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const c = await caches.open(VERSI);
     try {
-      const r = await fetch(e.request, { signal: AbortSignal.timeout(5000) });
+      // no-cache: tanya dulu ke GitHub, jangan percaya cache browser 10 menit.
+      const r = await fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin', signal: AbortSignal.timeout(5000) });
       if (r.ok) c.put(kunci, r.clone());
       return r;
     } catch (err) {

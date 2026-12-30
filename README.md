@@ -16,6 +16,6 @@ Tampilan aplikasi jadwal pelayanan. Data dan hak akses tetap diatur oleh Google 
 | `config.js` | Alamat server |
 | `app.js`, `style.css` | Tampilan dan logika |
 | `pwa.js`, `pwa.css` | Login Google, mode offline, pemasangan |
-| `sw.js` | Service worker. Naikkan `VERSI` setiap kali berkas berubah |
+| `sw.js` | Service worker. Naikkan `VERSI` di sini dan `?v=` di `index.html` setiap kali berkas berubah |
 
 Font Urbanist berlisensi SIL OFL (`fonts/OFL.txt`).
