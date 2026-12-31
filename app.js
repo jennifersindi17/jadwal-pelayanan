@@ -576,8 +576,9 @@ function alurCuti(c) {
     satu('PIC CPro', c.wpic ? tolak ? 'tidak' : 'ya' : c.status === 'Menunggu PIC CPro' ? 'kini' : '', c.wpic ? c.pic : c.status === 'Menunggu PIC CPro' ? 'Waiting' : '–') + '</ol>';
 }
 function kCuti(c, papan) {
+  const sendiri = c.milik && !papan;
   const t = aktifCuti(c) ? tugasAntara(kecil(c.nama), c.a, c.z).filter(j => j.d >= hariIni()) : [], hp = D.hp.get(kecil(c.nama));
-  return '<article class="panel kCuti"><header><div><h3>' + (c.milik ? fRentang(c.a, c.z) : esc(c.nama)) + '</h3><small>' + (c.milik ? '' : fRentang(c.a, c.z) + ' · ') + byk(lamaCuti(c.a, c.z), 'day') + (c.milik ? '' : ' · ' + esc(c.peran === 'Member' || c.peran === 'Service Coordinator' ? c.tim.map(pendekTim).join(', ') || c.peran : c.peran)) + '</small></div><span class="st s-' + (WARNA_CUTI[c.status] || 'sebagian') + '">' + (NAMA_CUTI[c.status] || c.status) + '</span></header>' +
+  return '<article class="panel kCuti"><header><div><h3>' + (sendiri ? fRentang(c.a, c.z) : esc(c.nama) + (c.milik ? ' (You)' : '')) + '</h3><small>' + (sendiri ? '' : fRentang(c.a, c.z) + ' · ') + byk(lamaCuti(c.a, c.z), 'day') + (sendiri ? '' : ' · ' + esc(c.peran === 'Member' || c.peran === 'Service Coordinator' ? c.tim.map(pendekTim).join(', ') || c.peran : c.peran)) + '</small></div><span class="st s-' + (WARNA_CUTI[c.status] || 'sebagian') + '">' + (NAMA_CUTI[c.status] || c.status) + '</span></header>' +
     '<p>' + esc(c.alasan) + '</p>' + (c.catatan ? '<p class="catatanC">' + esc(c.catatan) + '</p>' : '') + (papan && /^Menunggu/.test(c.status) ? timbangCuti(c) : '') + alurCuti(c) +
     (t.length ? '<div class="terdampak"><small class="bentrok">' + (c.milik ? 'You are still scheduled. Tap to find a replacement:' : 'Still scheduled on these dates:') + '</small>' + t.map(j => '<button data-a="detail" data-x="' + j.b + '"><b>' + fTgl(j.d) + '</b> ' + esc(j.ibadah) + ' · ' + esc(posisiDi(j, kecil(c.nama)).join(', ')) + ik('kananK') + '</button>').join('') + '</div>' : '') +
     (c.boleh ? '<div class="aksi">' + (hp ? '<a class="tbl" target="_blank" rel="noopener" href="https://wa.me/' + hp + '">' + ik('pesan') + 'Chat</a>' : '') + '<button class="tbl bahaya" data-a="cutiTolak" data-x="' + c.id + '">Decline</button><button class="tbl utama" data-a="cutiSetuju" data-x="' + c.id + '">Approve</button></div>' : '') +
@@ -595,9 +596,9 @@ function hCuti() {
 
 /* ---------- persetujuan: dashboard SC, PIC CPro, dan Admin ---------- */
 const pemutus = () => admin() || pic() || sc();
-/** Pengajuan dipilah per keadaan. Cuti milik sendiri ada di halaman Leave. */
+/** Pengajuan dipilah per keadaan. Milik sendiri ikut terlihat, tetapi tidak bisa diputuskan sendiri. */
 function pilahCuti() {
-  const t = hariIni(), semua = C.daftar.filter(c => !c.milik), a = semua.filter(c => !S.timC || c.tim.some(x => kecil(x) === S.timC)), tunggu = c => /^Menunggu/.test(c.status), ya = c => c.status === 'Disetujui';
+  const t = hariIni(), semua = C.daftar, a = semua.filter(c => !S.timC || c.tim.some(x => kecil(x) === S.timC)), tunggu = c => /^Menunggu/.test(c.status), ya = c => c.status === 'Disetujui';
   const mulai = (x, y) => x.a.localeCompare(y.a);
   return {
     semua, perlu: a.filter(c => c.boleh).sort(mulai), proses: a.filter(c => tunggu(c) && !c.boleh).sort(mulai),
@@ -619,12 +620,26 @@ function kisiCuti(p) {
   let h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<b aria-hidden="true">' + x + '</b>').join('');
   for (let i = 0; i < 28; i++) {
     const d = geser(awal, i), a = ya.filter(c => c.a <= d && c.z >= d), b = nanti.filter(c => c.a <= d && c.z >= d), ket = fTgl(d) + ': ' + (a.length || b.length ? a.map(c => rapi(kecil(c.nama))).concat(b.map(c => rapi(kecil(c.nama)) + ' (waiting)')).join(', ') : 'no one away');
-    h += '<span class="' + (d < t ? 'lalu' : '') + (d === t ? ' kini' : '') + (a.length ? ' ada' : b.length ? ' nanti' : '') + '" title="' + esc(ket) + '" aria-label="' + esc(ket) + '" role="img"><i>' + +d.slice(8) + '</i>' + (a.length + b.length ? '<em>' + (a.length + b.length) + '</em>' : '') + '</span>';
+    const kls = (d < t ? 'lalu' : '') + (d === t ? ' kini' : '') + (a.length ? ' ada' : b.length ? ' nanti' : ''), n = a.length + b.length;
+    h += n ? '<button class="' + kls + '" data-a="hariCuti" data-x="' + d + '" title="' + esc(ket) + '" aria-label="' + esc(ket) + '"><i>' + +d.slice(8) + '</i><em>' + n + '</em></button>' : '<span class="' + kls + '"><i>' + +d.slice(8) + '</i></span>';
   }
   return '<h2 class="sub">Next 4 weeks <span>People away per day</span></h2><div class="panel"><div class="kisiC">' + h + '</div><div class="legenda"><span class="st s-lengkap">Approved</span><span class="st s-sebagian">Waiting</span></div></div>';
 }
+/** Satu orang yang cuti: tanggal, durasi, dan sudah sampai hari ke berapa. */
+function barisAway(c) {
+  const t = hariIni(), lama = lamaCuti(c.a, c.z), jalan = c.a <= t, ke = jalan ? lamaCuti(c.a, t) : 0, sisa = lama - ke, mulai = lamaCuti(t, c.a) - 1, balik = geser(c.z, 1);
+  const st = jalan ? sisa ? byk(sisa, 'day') + ' left' : 'Last day' : mulai === 1 ? 'Starts tomorrow' : 'Starts in ' + mulai + ' days';
+  const siapa = c.peran === 'Member' || c.peran === 'Service Coordinator' ? (c.peran === 'Member' ? '' : 'SC · ') + (c.tim.map(pendekTim).join(', ') || c.peran) : c.peran;
+  return '<button class="item away" data-a="lihatCuti" data-x="' + esc(c.id) + '"><span class="ava' + (c.milik ? ' aktif' : '') + '" aria-hidden="true">' + esc(inisial(c.nama)) + '</span>' +
+    '<span class="siapaA"><h3>' + esc(rapi(kecil(c.nama))) + (c.milik ? ' (You)' : '') + '</h3><small>' + esc(siapa) + '</small></span>' +
+    '<span class="tglA">' + fRentang(c.a, c.z) + '</span><span class="lamaA"><b>' + lama + '</b> ' + (lama === 1 ? 'day' : 'days') + '</span>' +
+    '<span class="stA' + (jalan ? ' jalan' : '') + '"><b>' + st + '</b><small>Back ' + (balik === geser(t, 1) ? 'tomorrow' : fTgl(balik)) + '</small></span>' +
+    (jalan ? '<span class="batangA" role="img" aria-label="Day ' + ke + ' of ' + lama + '"><i style="width:' + Math.round(ke / lama * 100) + '%"></i></span>' : '') + '</button>';
+}
+const daftarAway = (judul, a, nihil) => '<h2 class="sub">' + judul + ' <span>' + (a.length ? byk(new Set(a.map(c => kecil(c.nama))).size, 'person', 'people') : '') + '</span></h2>' +
+  (a.length ? '<div class="daftar tabelA"><div class="kepalaA" aria-hidden="true"><span></span><span>Name</span><span>Dates</span><span>Duration</span><span>Status</span></div>' + a.slice(0, 50).map(barisAway).join('') + '</div>' + (a.length > 50 ? '<p class="mute ketT">Showing 50 of ' + a.length + '.</p>' : '') : '<div class="hampa kecilH">' + nihil + '</div>');
 function hPutusan() {
-  const kepala = '<header class="top"><h1>Approvals</h1><span class="alat">' + (bisaCuti() ? '<button class="bulat" data-a="cutiSegar" aria-label="Refresh" title="Refresh">' + ik('segar') + '</button>' : '') + '</span></header>';
+  const kepala = '<header class="top"><h1>Approvals</h1><span class="alat">' + (C && !C.salah ? '<button class="pilih" data-a="putTab" data-x="lama" aria-pressed="' + (S.put === 'lama') + '">History (' + pilahCuti().lama.length + ')</button>' : '') + (bisaCuti() ? '<button class="bulat" data-a="cutiSegar" aria-label="Refresh" title="Refresh">' + ik('segar') + '</button>' : '') + '</span></header>';
   if (!bisaCuti()) return kepala + '<div class="hampa">Leave becomes available after the latest Apps Script files are installed.</div>';
   if (!C) { muatCuti(); return kepala + '<div class="hampa">Loading…</div>'; }
   if (C.salah) return kepala + '<div class="salah">' + esc(C.salah) + '</div><button class="tbl" data-a="cutiUlang">Try Again</button>';
@@ -635,9 +650,11 @@ function hPutusan() {
   const ganti = p.kini.concat(p.depan).flatMap(c => tugasAntara(kecil(c.nama), c.a, c.z).filter(j => j.d >= hariIni()).map(j => ({ j, c }))).sort((x, y) => x.j.d.localeCompare(y.j.d));
   return kepala + '<p class="mute ketT">' + (sc() ? 'Leave requests from Members of ' + esc(timku().map(pendekTim).join(', ') || 'your team') + '. After you approve, they go to PIC CPro.' : pic() ? 'Final approval for all leave requests.' : 'You can approve at any stage as a backup.') + '</p>' +
     '<div class="ubinP">' + ubin.map(u => '<button class="mini' + (u[0] === 'perlu' && p.perlu.length ? ' gawat' : '') + '" data-a="putTab" data-x="' + u[0] + '" aria-pressed="' + (S.put === u[0]) + '"><strong>' + p[u[0]].length + '</strong><span>' + u[1] + '</span></button>').join('') + '</div>' +
-    '<div class="papan"><section><h2 class="sub">' + judul + ' <button class="tautan" data-a="putTab" data-x="' + (S.put === 'lama' ? 'perlu' : 'lama') + '">' + (S.put === 'lama' ? 'Back to Requests' : 'History (' + p.lama.length + ')') + '</button></h2>' +
     (tims.length > 1 ? '<div class="saringan">' + pilihan('timC', 'All teams', tims.map(t => [kecil(t), pendekTim(t)])) + '</div>' : '') +
-    (a.length ? a.slice(0, 60).map(c => kCuti(c, true)).join('') + (a.length > 60 ? '<p class="mute ketT">Showing 60 of ' + a.length + '.</p>' : '') : '<div class="hampa">' + nihil + '</div>') + '</section><section>' + kisiCuti(p) +
+    '<div class="papan"><section>' + (S.put === 'kini' || S.put === 'depan' ? daftarAway(judul, a, nihil) :
+      '<h2 class="sub">' + judul + (S.put === 'lama' ? ' <button class="tautan" data-a="putTab" data-x="perlu">Back to Requests</button>' : ' <span>' + (a.length || '') + '</span>') + '</h2>' +
+      (a.length ? a.slice(0, 60).map(c => kCuti(c, true)).join('') + (a.length > 60 ? '<p class="mute ketT">Showing 60 of ' + a.length + '.</p>' : '') : '<div class="hampa kecilH">' + nihil + '</div>') +
+      daftarAway('Who’s away', p.kini.concat(p.depan), 'No one is on leave now, and no leave is coming up.')) + '</section><section>' + kisiCuti(p) +
     '<h2 class="sub">Needs a replacement <span>' + (ganti.length || '') + '</span></h2>' + (ganti.length ? '<div class="daftar">' + ganti.slice(0, 20).map(x => '<button class="item" data-a="detail" data-x="' + x.j.b + '"><span class="isi"><h3>' + esc(rapi(kecil(x.c.nama))) + '</h3><small>' + fTgl(x.j.d) + ' · ' + esc(x.j.ibadah) + ' · ' + esc(posisiDi(x.j, kecil(x.c.nama)).join(', ')) + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<div class="hampa kecilH">Everyone on approved leave is off the schedule.</div>') + '</section></div>';
 }
 function lCuti() {
@@ -1258,6 +1275,9 @@ const AKSI = {
   },
   keCuti: () => AKSI.hal('cuti'),
   putTab: x => { S.put = x; gambar(); },
+  lihatCuti: x => { const c = C.daftar.find(q => q.id === x); lembar(judulL('Leave Details') + kCuti(c, true)); },
+  hariCuti: d => { const a = pilahCuti(), f = x => x.filter(c => c.a <= d && c.z >= d), ya = f(a.kini.concat(a.depan)), nanti = f(a.perlu.concat(a.proses));
+    lembar(judulL(fTgl(d, true), byk(ya.length + nanti.length, 'person', 'people') + ' away') + (ya.length ? daftarAway('Approved', ya) : '') + (nanti.length ? '<h2 class="sub">Waiting for approval <span>' + nanti.length + '</span></h2><div class="daftar">' + nanti.map(c => '<button class="item" data-a="lihatCuti" data-x="' + esc(c.id) + '"><span class="ava" aria-hidden="true">' + esc(inisial(c.nama)) + '</span><span class="isi"><h3>' + esc(rapi(kecil(c.nama))) + (c.milik ? ' (You)' : '') + '</h3><small>' + fRentang(c.a, c.z) + ' · ' + byk(lamaCuti(c.a, c.z), 'day') + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '')); },
   cutiSegar: () => { C = null; gambar(); },
   cutiUlang: () => { C = null; gambar(); },
   cutiBaru: () => { if (C && C.rute) lCuti(); },
