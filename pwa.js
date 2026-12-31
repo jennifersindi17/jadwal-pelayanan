@@ -41,7 +41,7 @@ simpan = function (t) {
 };
 function bersih() {
   simpan(''); lokal.tulis(KUNCI.data, ''); sinkron = 0; luring = false;
-  D = null; users = null; M = null; T = null; W = null; C = null;
+  D = null; users = null; M = null; T = null; W = null; C = null; Q = null;
 }
 
 /* ---------- login: pindah ke Google lalu kembali membawa ID token ---------- */

@@ -48,6 +48,10 @@ const P = {
   kunci:'<path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.500 7 9 4.100-1.500 7-4.700 7-9V6z"/><circle cx="12" cy="10.500" r="2"/><path d="M8.800 16c.500-1.700 1.700-2.500 3.200-2.500s2.700.800 3.200 2.500"/>',
   matahari:'<circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M18.400 5.600l-1.100 1.100M6.700 17.300l-1.100 1.100"/>',
   bulan:'<path d="M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700z"/>',
+  setuju:'<rect x="4" y="4" width="16" height="16" rx="5"/><path d="m8.500 12.300 2.500 2.500 4.800-5"/>',
+  buku:'<path d="M5 5.500A2.500 2.500 0 0 1 7.500 3H19v14.500H7.500A2.500 2.500 0 0 0 5 20z"/><path d="M5 20a1.500 1.500 0 0 0 1.500 1H19v-3.500M9 7.500h6M9 11h4"/>',
+  berkas:'<path d="M7 3h7l5 5v10a3 3 0 0 1-3 3H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 16.500h4"/>',
+  unduh:'<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>',
   awas:'<path d="M12 4 3.500 19h17z"/><path d="M12 10v4M12 16.500v.100"/>'
 };
 const ik = n => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>';
@@ -78,7 +82,7 @@ let R = [];         // jadwal dengan tanggal valid, terurut
 let rusak = [];     // jadwal tanpa tanggal valid
 let users = null;
 let dimuat = 0;
-const S0 = () => ({ hal: 'rumah', lihat: 'daftar', waktu: 'depan', gl: '', tim: '', st: '', batas: 30, bulan: '', hari: '', akun: 'ada', peran: '', timP: '', cuti: '' });
+const S0 = () => ({ hal: 'rumah', lihat: 'daftar', waktu: 'depan', gl: '', tim: '', st: '', batas: 30, bulan: '', hari: '', akun: 'ada', peran: '', timP: '', put: 'perlu', timC: '', sop: 'sop' });
 let S = S0();
 const hariIni = () => iso(new Date());
 const kol = n => D.kolom.indexOf(n) - 1;   // indeks ke dalam j.v
@@ -211,12 +215,15 @@ function layarMasuk(pesan) {
 
 function gambar() {
   if (!D) return;
-  if (S.hal === 'akses' && !admin()) S.hal = 'rumah';
-  const h = { rumah: hRumah, jadwal: hJadwal, saya: hSaya, tim: hTim, orang: hOrang, akses: hAkses, cuti: hCuti }[S.hal]();
-  const nav = [['rumah', 'rumah', 'Home'], ['jadwal', 'kal', 'Schedule'], ['saya', 'saya', '<span class="pdk">Mine</span><span class="pjg">My Schedule</span>'], ['cuti', 'cuti', 'Leave'], ['tim', 'tim', 'Team'], ['orang', 'orang', 'Profile']];
-  if (admin()) nav.splice(5, 0, ['akses', 'kunci', '<span class="pdk">Access</span><span class="pjg">User Access</span>']);
+  if ((S.hal === 'akses' && !admin()) || (S.hal === 'putusan' && !pemutus())) S.hal = 'rumah';
+  const h = { rumah: hRumah, jadwal: hJadwal, saya: hSaya, tim: hTim, orang: hOrang, akses: hAkses, cuti: hCuti, putusan: hPutusan, sop: hSop }[S.hal]();
+  const nav = [['rumah', 'rumah', 'Home'], ['jadwal', 'kal', 'Schedule'], ['saya', 'saya', '<span class="pdk">Mine</span><span class="pjg">My Schedule</span>'], ['cuti', 'cuti', 'Leave'], ['tim', 'tim', 'Team'], ['sop', 'buku', 'SOP & FAQ'], ['orang', 'orang', 'Profile']];
+  // di HP menu bawah hanya muat 6: yang lain dibuka dari Home, My Schedule, atau Profile
+  const lebih = { cuti: 'saya', sop: 'rumah', ...(admin() ? { putusan: 'rumah' } : {}) };
+  if (pemutus()) nav.splice(4, 0, ['putusan', 'setuju', 'Approvals']);
+  if (admin()) nav.splice(6, 0, ['akses', 'kunci', '<span class="pdk">Access</span><span class="pjg">User Access</span>']);
   $('#akar').innerHTML = '<main class="app">' + h + '</main><nav class="nav" aria-label="Main menu">' +
-    nav.map(n => '<button data-a="hal" data-x="' + n[0] + '"' + (n[0] === 'cuti' ? ' class="lbr"' : n[0] === 'saya' && S.hal === 'cuti' ? ' class="induk"' : '') + (S.hal === n[0] ? ' aria-current="page"' : '') + '>' + ik(n[1]) + n[2] + (n[0] === 'cuti' && D.cutiTunggu ? '<i class="lencana">' + D.cutiTunggu + '</i>' : '') + '</button>').join('') + '</nav>';
+    nav.map(n => '<button data-a="hal" data-x="' + n[0] + '"' + (lebih[n[0]] ? ' class="lbr"' : lebih[S.hal] === n[0] ? ' class="induk"' : '') + (S.hal === n[0] ? ' aria-current="page"' : '') + '>' + ik(n[1]) + n[2] + (n[0] === 'putusan' && D.cutiTunggu ? '<i class="lencana">' + D.cutiTunggu + '</i>' : '') + '</button>').join('') + '</nav>';
 }
 
 /** Gereja lokal pengguna: dari server (Member) atau dari Database Member. */
@@ -250,7 +257,7 @@ function hRumah() {
   const ingat = !admin() && !sd() ? R.find(j => j.d >= t && j.d <= geser(t, 7) && bolehIngatkan(j) && penerima(j).some(o => !dikirim[kunciJ(j, o)])) : null;
   const tugas = (D.siap === false ? tindakan('siapkan', '', ik('lonceng'), 'Turn on automatic reminders', 'Schedule, leave, and birthday notifications are off', true) : '') +
     (kurang.length ? tindakan('belum', '', kurang.length, 'Incomplete schedules', 'Next: ' + fTgl(kurang[0].d) + ', ' + esc(kurang[0].ibadah), true) : '') +
-    (D.cutiTunggu ? tindakan('keCuti', '', D.cutiTunggu, 'Leave requests', 'Waiting for your approval', true) : '') +
+    (D.cutiTunggu ? tindakan('hal', 'putusan', D.cutiTunggu, 'Leave requests', 'Waiting for your approval', true) : '') +
     (isiCuti().length ? tindakan('cutiIsi', '', isiCuti().length, 'People on leave', 'Still on the schedule, find a replacement', true) : '') +
     (ingat ? tindakan('ingatkan', ingat.b, ik('pesan'), 'Remind your team on WA', fTgl(ingat.d) + ', ' + esc(ingat.ibadah)) : '') +
     (D.waBaru ? tindakan('wa', '', D.waBaru, 'WA messages waiting', 'New schedules and changes') : '') +
@@ -260,7 +267,8 @@ function hRumah() {
     '<div class="belah"><div>' + (n ? kTugas(n, true) : '<div class="hampa" style="margin-bottom:8px">You have no upcoming services.</div>') +
     (tugas ? '<h2 class="sub">Needs attention</h2><div class="daftar">' + tugas + '</div>' : '') + kUltah() + '</div><section>' +
     '<h2 class="sub">Upcoming services' + (g ? ' at ' + esc(pendekGL(g)) : '') + ' <button class="tautan" data-a="hal" data-x="jadwal">View All</button></h2>' +
-    (dekat.length ? '<div class="daftar">' + dekat.map(j => kItem(j, true)).join('') + '</div>' : '<div class="hampa">No upcoming schedules.</div>') + '</section></div>';
+    (dekat.length ? '<div class="daftar">' + dekat.map(j => kItem(j, true)).join('') + '</div>' : '<div class="hampa">No upcoming schedules.</div>') +
+    '<div class="hanyaHp"><h2 class="sub">More</h2><div class="daftar">' + (admin() ? tindakan('hal', 'putusan', ik('setuju'), 'Approvals', 'Leave requests and who is away') : '') + tindakan('hal', 'sop', ik('buku'), 'SOP &amp; FAQ', 'Creative Production guides and answers') + '</div></div></section></div>';
 }
 
 const saringGL = a => S.gl ? a.filter(j => j.gl === S.gl) : a;
@@ -399,6 +407,77 @@ function hTim() {
 const tanpaAkun = () => { const ada = new Set(users.map(u => kecil(u.nama))), m = new Map();
   D.member.forEach(x => { const k = kecil(x.n); if (!ada.has(k) && !m.has(k)) m.set(k, x); }); return [...m.values()].sort((a, b) => a.n.localeCompare(b.n)); };
 
+/* ---------- SOP & FAQ ---------- */
+let Q = null, urlSop = ''; // Q: { kelola, daftar }
+async function muatSop() {
+  try { Q = await panggil('sop'); } catch (e) { if (e.kode === 'LOGIN') return; Q = { daftar: [], salah: e.message === 'Unknown action.' || e.message === 'Aksi tidak dikenal.' ? 'SOP documents become available after the latest Apps Script files are installed.' : e.message }; }
+  if (D && S.hal === 'sop') gambar();
+}
+/** Tentang aplikasi ini. Bawaan, tidak disimpan di sheet. */
+const FAQ_APP = [
+  ['How do I request leave?', 'Open Leave and tap Request Leave, then choose the dates and add a reason. A Member’s request goes to their Service Coordinator first, then to PIC CPro. Requests from Service Coordinators and Service Directors go straight to PIC CPro.'],
+  ['I can’t serve on my date. What should I do?', 'Open My Schedule and tap Find Swap. The app lists people who are free that day. Send them a request on WhatsApp. Once you both agree, ask your Service Coordinator or Service Director to update the schedule.'],
+  ['Why doesn’t my schedule show up?', 'Your name in the app must match your name on the schedule. Ask an Admin to check it.'],
+  ['How do I change my phone number, birthday, or email?', 'Open Profile and tap Edit next to the one you want to change.'],
+  ['Who can see my phone number and birthday?', 'Your own team and Admins can see both. Service Directors and PIC CPro can also see phone numbers. Your birth year is never shown.']
+];
+const fUkuran = n => n >= 1048576 ? (n / 1048576).toFixed(1).replace('.0', '') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+const paragraf = t => esc(t).replace(/\n/g, '<br>');
+const tbPena = x => Q.kelola ? '<button class="bulat kecil" data-a="sopUbah" data-x="' + esc(x.id) + '" aria-label="Edit ' + esc(x.judul) + '" title="Edit">' + ik('pena') + '</button>' : '';
+function kSop(x) {
+  const ext = (x.nama.split('.').pop() || '').toUpperCase().slice(0, 4), isi = '<span class="jenisB" aria-hidden="true">' + (x.ada ? esc(ext) : ik('serong')) + '</span><span class="isi"><h3>' + esc(x.judul) + '</h3>' + (x.isi ? '<small>' + paragraf(x.isi) + '</small>' : '') +
+    '<small>' + esc([x.ada ? fUkuran(x.ukuran) : 'Link', x.diubah && 'Updated ' + fTgl(x.diubah.slice(0, 10), true).split(', ')[1]].filter(Boolean).join(' · ')) + '</small></span>';
+  return '<div class="item barisS" data-t="' + esc(kecil([x.judul, x.isi, x.kategori, x.nama].join(' '))) + '">' + (x.ada ? '<button class="bukaR" data-a="sopBuka" data-x="' + esc(x.id) + '">' + isi + '</button>' : '<a class="bukaR" target="_blank" rel="noopener noreferrer" href="' + esc(x.link) + '">' + isi + '</a>') + tbPena(x) + '</div>';
+}
+const kFaq = x => '<div class="item barisS" data-t="' + esc(kecil([x.judul, x.isi, x.kategori].join(' '))) + '"><details class="tanya"><summary>' + esc(x.judul) + ik('kananK') + '</summary><p>' + paragraf(x.isi) + '</p></details>' + (x.id ? tbPena(x) : '') + '</div>';
+function hSop() {
+  const siap = Q && !Q.salah, faq = S.sop === 'faq', kepala = '<header class="top"><h1>SOP &amp; FAQ</h1><span class="alat">' + (siap && Q.kelola ? '<button class="pilih utamaP" data-a="sopBaru">' + ik('tambah') + (faq ? 'Add FAQ' : 'Add SOP') + '</button>' : '') + '</span></header>';
+  if (!Q) { muatSop(); return kepala + '<div class="hampa">Loading…</div>'; }
+  const s = Q.daftar.filter(x => x.jenis === 'SOP'), f = Q.daftar.filter(x => x.jenis === 'FAQ'), a = faq ? f : s;
+  // per kategori sesuai abjad; yang tanpa kategori di akhir
+  const g = [...kelompok(a.slice().sort((x, y) => !x.kategori - !y.kategori || x.kategori.localeCompare(y.kategori) || x.judul.localeCompare(y.judul)), x => kecil(x.kategori))].map(([k, x]) => [x[0].kategori || (faq ? 'Creative Production' : 'General'), x]);
+  return kepala + '<div class="lajur"><div class="ruas">' + [['sop', 'SOP', s.length], ['faq', 'FAQ', f.length + FAQ_APP.length]].map(t => '<button data-a="sopTab" data-x="' + t[0] + '" aria-pressed="' + (S.sop === t[0]) + '">' + t[1] + (siap ? ' (' + t[2] + ')' : '') + '</button>').join('') + '</div>' +
+    (Q.salah ? '<div class="salah">' + esc(Q.salah) + '</div>' : '') +
+    (a.length || faq ? '<input type="search" id="qSop" placeholder="' + (faq ? 'Search questions' : 'Search SOP') + '" aria-label="Search">' : '') +
+    g.map(([k, x]) => '<div class="grupS"><h2 class="sub">' + esc(k) + ' <span>' + x.length + '</span></h2><div class="daftar">' + x.map(faq ? kFaq : kSop).join('') + '</div></div>').join('') +
+    (faq ? '<div class="grupS"><h2 class="sub">Using this app</h2><div class="daftar">' + FAQ_APP.map(x => kFaq({ judul: x[0], isi: x[1], kategori: '' })).join('') + '</div></div>' : '') +
+    (!a.length && !faq && siap ? '<div class="hampa">No SOP documents yet.' + (Q.kelola ? ' Tap Add SOP to upload the first one.' : '') + '</div>' : '') + '<div class="hampa" id="nihilS" hidden>No results.</div></div>';
+}
+function lSop(id) {
+  const x = id ? Q.daftar.find(q => q.id === id) : null, faq = x ? x.jenis === 'FAQ' : S.sop === 'faq', v = x || { judul: '', isi: '', kategori: '', link: '' };
+  const kat = unik(Q.daftar.map(q => q.kategori));
+  lembar(judulL((x ? 'Edit ' : 'Add ') + (faq ? 'FAQ' : 'SOP'), 'Visible to everyone who can sign in.') + '<form id="fSop" data-id="' + esc(id || '') + '" data-j="' + (faq ? 'FAQ' : 'SOP') + '"><div id="galat"></div>' +
+    '<label><span>' + (faq ? 'Question' : 'Title') + '</span><input name="judul" required maxlength="200" value="' + esc(v.judul) + '"></label>' +
+    (faq ? '' : '<label><span>File</span><input name="file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png"></label><p class="mute ketT">' + (v.ada ? 'Current file: ' + esc(v.nama) + '. Choose a new one to replace it.' : 'PDF, Word, Excel, PowerPoint, JPG, or PNG, up to 10 MB.') + '</p>' +
+      '<label><span>' + (v.ada ? 'Link (optional)' : 'Or a link') + '</span><input name="link" type="url" maxlength="1000" placeholder="https://" value="' + esc(v.link) + '"></label>') +
+    '<label><span>' + (faq ? 'Answer' : 'Description (optional)') + '</span><textarea name="isi" rows="' + (faq ? 6 : 2) + '" maxlength="5000"' + (faq ? ' required' : '') + '>' + esc(v.isi) + '</textarea></label>' +
+    '<label><span>Category (optional)</span><input name="kategori" maxlength="60" list="dKat" placeholder="Example: Stage, Fieldman, Multimedia" value="' + esc(v.kategori) + '"></label><datalist id="dKat">' + kat.map(k => '<option value="' + esc(k) + '">').join('') + '</datalist>' +
+    '<div class="kunciB">' + (x ? '<button class="tbl bahaya" type="button" data-a="sopHapus" data-x="' + esc(x.id) + '">Delete</button>' : '') + '<button class="tbl utama" type="submit">Save</button></div></form>', '[name=judul]');
+}
+const bacaFile = f => new Promise((ya, tidak) => { const r = new FileReader(); r.onload = () => ya(String(r.result).split(',')[1] || ''); r.onerror = () => tidak(new Error('The file couldn’t be read. Choose it again.')); r.readAsDataURL(f); });
+/** Isi file diambil lewat server (bukan link publik), lalu dibuka dari HP atau laptop pengguna. */
+async function bukaSop(id) {
+  const x = Q.daftar.find(q => q.id === id), ket = esc([x.nama, fUkuran(x.ukuran)].join(' · '));
+  const lewat = x.link ? '<a class="tbl" style="margin-top:8px" target="_blank" rel="noopener noreferrer" href="' + esc(x.link) + '">' + ik('serong') + 'Open Link</a>' : '';
+  lembar(judulL(esc(x.judul), ket) + (x.isi ? '<p style="margin-bottom:10px">' + paragraf(x.isi) + '</p>' : '') + '<div id="isiS" data-id="' + esc(id) + '"><div class="hampa">Loading file…</div></div>' + lewat);
+  const kotak = $('#isiS');
+  try {
+    const f = await panggil('sopFile', { id: id });
+    if (!kotak.isConnected) return;
+    const b = new Blob([Uint8Array.from(atob(f.data), c => c.charCodeAt(0))], { type: f.tipe });
+    if (urlSop) URL.revokeObjectURL(urlSop);
+    urlSop = URL.createObjectURL(b);
+    berkasSop = new File([b], f.nama, { type: f.tipe });
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let bagi = false; try { bagi = ios && navigator.canShare && navigator.canShare({ files: [berkasSop] }); } catch (e) { /* tidak didukung */ }
+    kotak.innerHTML = (/^image\//.test(f.tipe) ? '<img class="gambarS" alt="' + esc(x.judul) + '" src="' + urlSop + '">' : '') +
+      (bagi ? '<button class="tbl utama" data-a="sopBagi">' + ik('berkas') + 'Open or Save File</button>' : '<a class="tbl utama" download="' + esc(f.nama) + '" href="' + urlSop + '">' + ik('unduh') + 'Download File</a>');
+  } catch (e) {
+    if (e.kode !== 'LOGIN' && kotak.isConnected) kotak.innerHTML = '<div class="salah">' + esc(e.message) + '</div>';
+  }
+}
+let berkasSop = null;
+
 const bisaProfil = () => 'hp' in D.user; // server lama belum mendukung ubah profil
 function hOrang() {
   const u = D.user, ubah = bisaProfil();
@@ -482,7 +561,7 @@ const isiCuti = () => (D.cuti || []).length ? R.filter(j => j.d >= hariIni() && 
 let C = null; // { daftar, rute }
 async function muatCuti() {
   try { C = await panggil('cuti'); } catch (e) { if (e.kode === 'LOGIN') return; C = { salah: e.message }; }
-  if (D && S.hal === 'cuti') gambar();
+  if (D && (S.hal === 'cuti' || S.hal === 'putusan')) gambar();
 }
 function pakaiCuti(c) { C = c; D.cutiTunggu = c.daftar.filter(x => x.boleh).length; tutupLembar(); gambar(); muat(true); }
 // Status di sheet App Cuti tetap berbahasa Indonesia; ini hanya sebutannya di layar.
@@ -496,10 +575,10 @@ function alurCuti(c) {
     (pakaiSc ? satu('SC', c.wsc ? tolak && !c.wpic ? 'tidak' : 'ya' : batal ? '' : 'kini', c.wsc ? c.sc : batal ? '–' : 'Waiting') : '') +
     satu('PIC CPro', c.wpic ? tolak ? 'tidak' : 'ya' : c.status === 'Menunggu PIC CPro' ? 'kini' : '', c.wpic ? c.pic : c.status === 'Menunggu PIC CPro' ? 'Waiting' : '–') + '</ol>';
 }
-function kCuti(c) {
+function kCuti(c, papan) {
   const t = aktifCuti(c) ? tugasAntara(kecil(c.nama), c.a, c.z).filter(j => j.d >= hariIni()) : [], hp = D.hp.get(kecil(c.nama));
   return '<article class="panel kCuti"><header><div><h3>' + (c.milik ? fRentang(c.a, c.z) : esc(c.nama)) + '</h3><small>' + (c.milik ? '' : fRentang(c.a, c.z) + ' · ') + byk(lamaCuti(c.a, c.z), 'day') + (c.milik ? '' : ' · ' + esc(c.peran === 'Member' || c.peran === 'Service Coordinator' ? c.tim.map(pendekTim).join(', ') || c.peran : c.peran)) + '</small></div><span class="st s-' + (WARNA_CUTI[c.status] || 'sebagian') + '">' + (NAMA_CUTI[c.status] || c.status) + '</span></header>' +
-    '<p>' + esc(c.alasan) + '</p>' + (c.catatan ? '<p class="catatanC">' + esc(c.catatan) + '</p>' : '') + alurCuti(c) +
+    '<p>' + esc(c.alasan) + '</p>' + (c.catatan ? '<p class="catatanC">' + esc(c.catatan) + '</p>' : '') + (papan && /^Menunggu/.test(c.status) ? timbangCuti(c) : '') + alurCuti(c) +
     (t.length ? '<div class="terdampak"><small class="bentrok">' + (c.milik ? 'You are still scheduled. Tap to find a replacement:' : 'Still scheduled on these dates:') + '</small>' + t.map(j => '<button data-a="detail" data-x="' + j.b + '"><b>' + fTgl(j.d) + '</b> ' + esc(j.ibadah) + ' · ' + esc(posisiDi(j, kecil(c.nama)).join(', ')) + ik('kananK') + '</button>').join('') + '</div>' : '') +
     (c.boleh ? '<div class="aksi">' + (hp ? '<a class="tbl" target="_blank" rel="noopener" href="https://wa.me/' + hp + '">' + ik('pesan') + 'Chat</a>' : '') + '<button class="tbl bahaya" data-a="cutiTolak" data-x="' + c.id + '">Decline</button><button class="tbl utama" data-a="cutiSetuju" data-x="' + c.id + '">Approve</button></div>' : '') +
     (c.milik && aktifCuti(c) && c.z >= hariIni() ? '<div class="aksi"><button class="tbl" data-a="cutiBatal" data-x="' + c.id + '">Cancel ' + (c.status === 'Disetujui' ? 'leave' : 'request') + '</button></div>' : '') + '</article>';
@@ -509,11 +588,57 @@ function hCuti() {
   if (!bisaCuti()) return kepala + '<div class="hampa">Leave becomes available after the latest Apps Script files are installed.</div>';
   if (!C) { muatCuti(); return kepala + '<div class="hampa">Loading…</div>'; }
   if (C.salah) return kepala + '<div class="salah">' + esc(C.salah) + '</div><button class="tbl" data-a="cutiUlang">Try Again</button>';
-  const milik = C.daftar.filter(c => c.milik), perlu = C.daftar.filter(c => c.boleh), lain = C.daftar.filter(c => !c.milik && !c.boleh), pemutus = !member() && (admin() || pic() || sc());
-  if (!S.cuti) S.cuti = perlu.length ? 'perlu' : 'milik';
-  const tab = [['milik', 'My Leave', milik]].concat(pemutus ? [['perlu', 'Approvals', perlu], ['lain', 'History', lain]] : []), kini = tab.find(t => t[0] === S.cuti) || tab[0];
-  return kepala + '<div class="lajur">' + (tab.length > 1 ? '<div class="ruas">' + tab.map(t => '<button data-a="cutiTab" data-x="' + t[0] + '" aria-pressed="' + (t === kini) + '">' + t[1] + ' (' + t[2].length + ')</button>').join('') + '</div>' : '') +
-    (kini[2].length ? kini[2].slice(0, 60).map(kCuti).join('') : '<div class="hampa">' + { milik: 'You have no leave requests.', perlu: 'No requests are waiting for you.', lain: 'No other requests yet.' }[kini[0]] + '</div>') + '</div>';
+  const milik = C.daftar.filter(c => c.milik), n = pemutus() ? C.daftar.filter(c => c.boleh).length : 0;
+  return kepala + '<div class="lajur">' + (n ? '<button class="banner" data-a="hal" data-x="putusan"><span class="ic">' + ik('setuju') + '</span><b>' + byk(n, 'request') + ' waiting for your approval</b>' + ik('kananK') + '</button>' : '') +
+    (milik.length ? milik.slice(0, 60).map(c => kCuti(c)).join('') : '<div class="hampa">You have no leave requests.</div>') + '</div>';
+}
+
+/* ---------- persetujuan: dashboard SC, PIC CPro, dan Admin ---------- */
+const pemutus = () => admin() || pic() || sc();
+/** Pengajuan dipilah per keadaan. Cuti milik sendiri ada di halaman Leave. */
+function pilahCuti() {
+  const t = hariIni(), semua = C.daftar.filter(c => !c.milik), a = semua.filter(c => !S.timC || c.tim.some(x => kecil(x) === S.timC)), tunggu = c => /^Menunggu/.test(c.status), ya = c => c.status === 'Disetujui';
+  const mulai = (x, y) => x.a.localeCompare(y.a);
+  return {
+    semua, perlu: a.filter(c => c.boleh).sort(mulai), proses: a.filter(c => tunggu(c) && !c.boleh).sort(mulai),
+    kini: a.filter(c => ya(c) && c.a <= t && c.z >= t).sort(mulai), depan: a.filter(c => ya(c) && c.a > t).sort(mulai),
+    lama: a.filter(c => !tunggu(c) && !(ya(c) && c.z >= t))
+  };
+}
+/** Bahan pertimbangan: seberapa mendesak, dan siapa lagi dari tim yang sama yang tidak ada. */
+function timbangCuti(c) {
+  const t = hariIni(), mulai = Math.round((tgl(c.a) - tgl(t)) / 864e5), lama = Math.round((tgl(t) - tgl(c.dibuat.slice(0, 10))) / 864e5);
+  const lain = C.daftar.filter(x => x.id !== c.id && aktifCuti(x) && x.a <= c.z && x.z >= c.a && kecil(x.nama) !== kecil(c.nama) && x.tim.some(y => c.tim.some(q => kecil(q) === kecil(y))));
+  return '<div class="timbang">' + (mulai <= 7 ? '<span class="tag gawat">' + (mulai < 0 ? 'Already started' : mulai === 0 ? 'Starts today' : mulai === 1 ? 'Starts tomorrow' : 'Starts in ' + mulai + ' days') + '</span>' : '') +
+    (lama > 0 ? '<span class="tag">Waiting ' + byk(lama, 'day') + '</span>' : '') + '</div>' +
+    (lain.length ? '<p class="mute ketC">Same team, also away: ' + esc(lain.map(x => rapi(kecil(x.nama)) + ' (' + fRentang(x.a, x.z) + (x.status === 'Disetujui' ? '' : ', not approved yet') + ')').join(', ')) + '</p>' : '');
+}
+/** Empat minggu ke depan: berapa orang cuti per hari. */
+function kisiCuti(p) {
+  const t = hariIni(), awal = geser(t, -((tgl(t).getDay() + 6) % 7)), ya = p.kini.concat(p.depan), nanti = p.perlu.concat(p.proses);
+  let h = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => '<b aria-hidden="true">' + x + '</b>').join('');
+  for (let i = 0; i < 28; i++) {
+    const d = geser(awal, i), a = ya.filter(c => c.a <= d && c.z >= d), b = nanti.filter(c => c.a <= d && c.z >= d), ket = fTgl(d) + ': ' + (a.length || b.length ? a.map(c => rapi(kecil(c.nama))).concat(b.map(c => rapi(kecil(c.nama)) + ' (waiting)')).join(', ') : 'no one away');
+    h += '<span class="' + (d < t ? 'lalu' : '') + (d === t ? ' kini' : '') + (a.length ? ' ada' : b.length ? ' nanti' : '') + '" title="' + esc(ket) + '" aria-label="' + esc(ket) + '" role="img"><i>' + +d.slice(8) + '</i>' + (a.length + b.length ? '<em>' + (a.length + b.length) + '</em>' : '') + '</span>';
+  }
+  return '<h2 class="sub">Next 4 weeks <span>People away per day</span></h2><div class="panel"><div class="kisiC">' + h + '</div><div class="legenda"><span class="st s-lengkap">Approved</span><span class="st s-sebagian">Waiting</span></div></div>';
+}
+function hPutusan() {
+  const kepala = '<header class="top"><h1>Approvals</h1><span class="alat">' + (bisaCuti() ? '<button class="bulat" data-a="cutiSegar" aria-label="Refresh" title="Refresh">' + ik('segar') + '</button>' : '') + '</span></header>';
+  if (!bisaCuti()) return kepala + '<div class="hampa">Leave becomes available after the latest Apps Script files are installed.</div>';
+  if (!C) { muatCuti(); return kepala + '<div class="hampa">Loading…</div>'; }
+  if (C.salah) return kepala + '<div class="salah">' + esc(C.salah) + '</div><button class="tbl" data-a="cutiUlang">Try Again</button>';
+  const p = pilahCuti(), tims = unik(p.semua.flatMap(c => c.tim));
+  const ubin = [['perlu', 'Needs your approval'], ['proses', 'In progress'], ['kini', 'On leave now'], ['depan', 'Upcoming leave']];
+  const judul = { perlu: 'Needs your approval', proses: 'In progress', kini: 'On leave now', depan: 'Upcoming leave', lama: 'History' }[S.put], a = p[S.put];
+  const nihil = { perlu: 'All caught up. No requests are waiting for you.', proses: sc() ? 'No requests are waiting for PIC CPro.' : 'No requests are waiting for someone else.', kini: 'No one is on leave today.', depan: 'No upcoming leave.', lama: 'No history yet.' }[S.put];
+  const ganti = p.kini.concat(p.depan).flatMap(c => tugasAntara(kecil(c.nama), c.a, c.z).filter(j => j.d >= hariIni()).map(j => ({ j, c }))).sort((x, y) => x.j.d.localeCompare(y.j.d));
+  return kepala + '<p class="mute ketT">' + (sc() ? 'Leave requests from Members of ' + esc(timku().map(pendekTim).join(', ') || 'your team') + '. After you approve, they go to PIC CPro.' : pic() ? 'Final approval for all leave requests.' : 'You can approve at any stage as a backup.') + '</p>' +
+    '<div class="ubinP">' + ubin.map(u => '<button class="mini' + (u[0] === 'perlu' && p.perlu.length ? ' gawat' : '') + '" data-a="putTab" data-x="' + u[0] + '" aria-pressed="' + (S.put === u[0]) + '"><strong>' + p[u[0]].length + '</strong><span>' + u[1] + '</span></button>').join('') + '</div>' +
+    '<div class="papan"><section><h2 class="sub">' + judul + ' <button class="tautan" data-a="putTab" data-x="' + (S.put === 'lama' ? 'perlu' : 'lama') + '">' + (S.put === 'lama' ? 'Back to Requests' : 'History (' + p.lama.length + ')') + '</button></h2>' +
+    (tims.length > 1 ? '<div class="saringan">' + pilihan('timC', 'All teams', tims.map(t => [kecil(t), pendekTim(t)])) + '</div>' : '') +
+    (a.length ? a.slice(0, 60).map(c => kCuti(c, true)).join('') + (a.length > 60 ? '<p class="mute ketT">Showing 60 of ' + a.length + '.</p>' : '') : '<div class="hampa">' + nihil + '</div>') + '</section><section>' + kisiCuti(p) +
+    '<h2 class="sub">Needs a replacement <span>' + (ganti.length || '') + '</span></h2>' + (ganti.length ? '<div class="daftar">' + ganti.slice(0, 20).map(x => '<button class="item" data-a="detail" data-x="' + x.j.b + '"><span class="isi"><h3>' + esc(rapi(kecil(x.c.nama))) + '</h3><small>' + fTgl(x.j.d) + ' · ' + esc(x.j.ibadah) + ' · ' + esc(posisiDi(x.j, kecil(x.c.nama)).join(', ')) + '</small></span>' + ik('kananK') + '</button>').join('') + '</div>' : '<div class="hampa kecilH">Everyone on approved leave is off the schedule.</div>') + '</section></div>';
 }
 function lCuti() {
   const t = hariIni(), r = (C && C.rute) || { sc: null, pic: [], adaPic: true }, p = r.adaPic ? 'PIC CPro (' + r.pic.join(', ') + ')' : 'an Admin, because there is no PIC CPro user yet';
@@ -1053,7 +1178,7 @@ const ingatSaring = () => lokal.tulis('jp_saring', S.lihat + '|' + S.gl);
 const pindah = h => { S.hal = h; gambar(); scrollTo(0, 0); };
 
 const AKSI = {
-  hal: x => { if (x === 'cuti') { C = null; S.cuti = ''; } pindah(x); },
+  hal: x => { if (x === 'cuti' || x === 'putusan') { C = null; S.put = 'perlu'; } if (x === 'sop') Q = null; pindah(x); },
   tema: x => { TEMA.pilih(x); gambar(); },
   gantiTema: () => { TEMA.pilih(TEMA.gelap() ? 'terang' : 'gelap'); gambar(); },
   tukar: (x, el) => { if (T && T.j.b !== +x) T = null; lTukar(x, el.dataset.n); },
@@ -1131,8 +1256,9 @@ const AKSI = {
     try { await panggil('siapkan'); D.siap = true; gambar(); kabar('Automatic reminders are on.'); muat(true); }
     catch (e) { if (e.kode === 'LOGIN') return; gambar(); lembar(judulL('Not On Yet') + '<p>' + esc(e.message) + '</p>'); }
   },
-  keCuti: () => { C = null; S.cuti = ''; pindah('cuti'); },
-  cutiTab: x => { S.cuti = x; gambar(); },
+  keCuti: () => AKSI.hal('cuti'),
+  putTab: x => { S.put = x; gambar(); },
+  cutiSegar: () => { C = null; gambar(); },
   cutiUlang: () => { C = null; gambar(); },
   cutiBaru: () => { if (C && C.rute) lCuti(); },
   cutiSetuju: x => lPutus(x, true),
@@ -1144,6 +1270,15 @@ const AKSI = {
   },
   cutiIsi: () => lDaftar('People on leave', 'Open the schedule, then replace the person marked as on leave.', isiCuti()),
   profilHp: () => lProfilHp(),
+  sopTab: x => { S.sop = x; gambar(); },
+  sopBaru: () => lSop(),
+  sopUbah: x => lSop(x),
+  sopBuka: x => bukaSop(x),
+  sopBagi: () => navigator.share({ files: [berkasSop] }).catch(() => {}),
+  sopHapus: (x, el) => {
+    if (!el.dataset.yakin) { el.dataset.yakin = 1; el.textContent = 'Tap again to delete'; return; }
+    kirim($('#fSop'), 'Deleting…', async () => { Q = await panggil('sopHapus', { id: x }); tutupLembar(); gambar(); kabar('Deleted.'); });
+  },
   profilEmail: () => lProfilEmail(),
   pilihTim: x => {
     if (!lebar()) return lembar(isiTim(x, true));
@@ -1159,7 +1294,7 @@ const AKSI = {
   tutup: () => tutupLembar(),
   segar: () => { kabar('Refreshing…'); muat(true).then(() => D && kabar('Everything is up to date.')); },
   muatUlang: () => muat(),
-  keluar: () => { simpan(''); lokal.tulis('jp_saring', ''); D = null; users = null; M = null; T = null; W = null; C = null; S = S0(); layarMasuk(); },
+  keluar: () => { simpan(''); lokal.tulis('jp_saring', ''); D = null; users = null; M = null; T = null; W = null; C = null; Q = null; S = S0(); layarMasuk(); },
   loginSesi: async (x, el) => { el.disabled = true; try { simpan((await panggil('loginSesi')).token); muat(); } catch (e) { if (e.kode !== 'LOGIN') layarMasuk(e.message); } },
   hapus: (x, el) => {
     if (!el.dataset.yakin) { el.dataset.yakin = 1; el.textContent = 'Tap again to delete'; return; }
@@ -1191,6 +1326,12 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.matches('#fCuti [type=date]')) infoCuti();
+  if (e.target.id === 'qSop') {
+    const q = kecil(e.target.value); let n = 0;
+    document.querySelectorAll('.barisS').forEach(b => { b.hidden = !b.dataset.t.includes(q); n += !b.hidden; });
+    document.querySelectorAll('.grupS').forEach(g => { const k = g.querySelectorAll('.barisS:not([hidden])').length, e = $('h2 span', g); g.hidden = !k; if (e) e.textContent = k; });
+    $('#nihilS').hidden = !!n;
+  }
   if (e.target.id === 'qTim') {
     const q = kecil(e.target.value); let ada = 0;
     document.querySelectorAll('.grupT').forEach(g => { let n = 0; g.querySelectorAll('.barisT').forEach(b => { b.hidden = !b.dataset.t.includes(q); if (!b.hidden) n++; }); g.hidden = !n; ada += n; });
@@ -1224,7 +1365,14 @@ document.addEventListener('submit', e => {
   });
   if (f.id === 'fCuti') kirim(f, 'Sending…', async () => {
     const c = await panggil('cutiAjukan', { a: f.a.value, z: f.z.value, alasan: f.alasan.value });
-    S.cuti = 'milik'; pakaiCuti(c); kabar('Request sent.');
+    S.hal = 'cuti'; pakaiCuti(c); kabar('Request sent.');
+  });
+  if (f.id === 'fSop') kirim(f, 'Saving…', async () => {
+    const b = f.file && f.file.files[0];
+    if (b && b.size > 10485760) throw new Error('The file is larger than 10 MB. Compress it or add a link instead.');
+    if (b) $('[type=submit]', f).textContent = 'Uploading…';
+    Q = await panggil('sopSimpan', { id: f.dataset.id, jenis: f.dataset.j, judul: f.judul.value, isi: f.isi.value, kategori: f.kategori.value, link: f.link ? f.link.value : '', file: b ? { nama: b.name, data: await bacaFile(b) } : null });
+    tutupLembar(); gambar(); kabar('Saved.');
   });
   if (f.id === 'fPutus') kirim(f, 'Saving…', async () => {
     pakaiCuti(await panggil('cutiPutus', { id: f.dataset.id, status: f.dataset.st, setuju: !!f.dataset.ya, catatan: f.catatan.value })); kabar(f.dataset.ya ? 'Leave approved.' : 'Leave declined.');
