@@ -368,8 +368,13 @@ function barisTim(t, x) {
 function lOrang(n) {
   const a = R.filter(j => j.org.some(o => o.n === n)), t = hariIni(), depan = a.filter(j => j.d >= t), lalu = a.filter(j => j.d < t).reverse().slice(0, 10), hp = D.hp.get(n), m = D.member.find(x => kecil(x.n) === n);
   const tulis = (h, x) => x.length ? '<h2 class="sub">' + h + ' <span>' + x.length + '</span></h2><div class="daftar">' + x.map(j => kItem(j, true, posisiDi(j, n).join(', ') + (j.tim ? ' · ' + pendekTim(j.tim) : ''))).join('') + '</div>' : '';
-  lembar(judulL(esc(nama(n)), esc([m ? m.p : D.status.get(n), m && m.t && pendekTim(m.t), hp && fHp(hp), (x => x && 'Birthday ' + fUltah(x.u))((D.ultah || []).find(x => kecil(x.n) === n))].filter(Boolean).join(' · '))) +
-    (hp ? '<a class="tbl utama" target="_blank" rel="noopener" href="https://wa.me/' + hp + '">' + ik('pesan') + 'Chat WhatsApp</a>' : '') +
+  // Teman satu tim: nomor dan ulang tahun. Tim lain hanya terlihat oleh pengurus, sesuai yang dikirim server.
+  const ul = (D.ultah || []).find(x => kecil(x.n) === n), setim = D.member.some(x => kecil(x.n) === n && timSaya(x.t)), ada = D.ultah && (D.user.peran !== 'Member' || D.rekan);
+  const info = (label, isi) => '<div class="item"><span class="isi"><small>' + label + '</small><h3' + (isi ? '' : ' class="mute"') + '>' + esc(isi || 'Not set') + '</h3></span></div>';
+  const kontak = (hp || ada && (setim || admin() || sd()) ? info('Phone (WhatsApp)', hp && fHp(hp)) : '') + (ul || ada && (setim || admin()) ? info('Birthday', ul && +ul.u.slice(3) + ' ' + BULAN[ul.u.slice(0, 2) - 1]) : '');
+  lembar(judulL(esc(nama(n)), esc([m ? m.p : D.status.get(n), m && m.t && pendekTim(m.t)].filter(Boolean).join(' · '))) +
+    (kontak ? '<div class="daftar dataP" style="margin-bottom:12px">' + kontak + '</div>' : '') +
+    (hp && n !== kecil(D.user.nama) ? '<a class="tbl utama" target="_blank" rel="noopener" href="https://wa.me/' + hp + '">' + ik('pesan') + 'Chat WhatsApp</a>' : '') +
     (tulis('Upcoming', depan) + tulis('Recently served', lalu) || '<div class="hampa">No schedules yet.</div>'));
 }
 
@@ -411,7 +416,7 @@ function hOrang() {
 }
 function lProfilHp() {
   lembar(judulL('Phone (WhatsApp)', 'Used for reminders and swap requests.') + '<form id="fHp"><div id="galat"></div><label><span>Number</span><input name="hp" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="0812 3456 7890" value="' + esc(fHp(D.user.hp)) + '"></label>' +
-    '<p class="mute ketT">Visible to Admins, PIC CPro, Service Directors, and your team’s Service Coordinator. Leave blank to remove.</p><div class="kunciB"><button class="tbl utama" type="submit">Save</button></div></form>', '[name=hp]');
+    '<p class="mute ketT">Visible to your team, Service Directors, PIC CPro, and Admins. Leave blank to remove.</p><div class="kunciB"><button class="tbl utama" type="submit">Save</button></div></form>', '[name=hp]');
 }
 /** Di link Apps Script tidak ada login Google, jadi Admin mengetik emailnya dua kali. Di PWA diganti dengan verifikasi Google. */
 function lProfilEmail() {
@@ -461,7 +466,7 @@ function nilaiUltah(f) {
 }
 function lProfilUltah() {
   lembar(judulL('Birthday', 'So your team can wish you a happy birthday.') + '<form id="fUltah"><div id="galat"></div>' + pilihUltah(D.user.ultah) +
-    '<p class="mute ketT">We don’t ask for the year. Visible to your team leaders and Admins. Leave both blank to remove.</p><div class="kunciB"><button class="tbl utama" type="submit">Save</button></div></form>', '[name=uh]');
+    '<p class="mute ketT">We don’t ask for the year. Visible to your team and Admins. Leave both blank to remove.</p><div class="kunciB"><button class="tbl utama" type="submit">Save</button></div></form>', '[name=uh]');
 }
 
 /* ---------- cuti ---------- */
